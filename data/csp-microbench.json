@@ -1,0 +1,10 @@
+{
+  "dispatch": [
+    {"concurrency": 1, "requests": 2000, "throughput_rps": 52344, "p50_us": 14.00, "p95_us": 27.00, "p99_us": 51.00, "max_us": 102.00},
+    {"concurrency": 4, "requests": 2000, "throughput_rps": 84009, "p50_us": 36.00, "p95_us": 59.00, "p99_us": 73.00, "max_us": 85.00},
+    {"concurrency": 16, "requests": 4000, "throughput_rps": 141738, "p50_us": 74.00, "p95_us": 118.00, "p99_us": 134.00, "max_us": 4784.00},
+    {"concurrency": 64, "requests": 4000, "throughput_rps": 153775, "p50_us": 394.00, "p95_us": 522.00, "p99_us": 566.00, "max_us": 594.00}
+  ],
+  "cancel": {"gate_trials": 200, "gate_p50_us": 27.00, "gate_p95_us": 59.00, "gate_p99_us": 120.00, "gate_max_us": 211.00, "poll_trials": 50, "poll_p50_ms": 0.509, "poll_p95_ms": 0.582, "poll_p99_ms": 0.625, "poll_max_ms": 0.625},
+  "credit_sink": {"limit_bytes": 4194304, "streamed_bytes": 16777216, "stalled_bytes": 4194304, "peak_bytes": 4194304, "control_bypass_us": 2.00}
+}

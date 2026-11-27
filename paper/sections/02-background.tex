@@ -1,0 +1,53 @@
+\section{Background and Motivation}
+\label{sec:background}
+
+\begin{table*}[t]
+\centering
+\caption{Architectural comparison of AI agent harnesses and interactive host runtime designs.}
+\label{tab:arch-comparison}
+\resizebox{\textwidth}{!}{%
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Architecture} & \textbf{Live Unsaved Buffer Truth} & \textbf{Context Schema Cost} & \textbf{Crash Isolation} & \textbf{True Multi-Core Parallelism} & \textbf{Lock/GC Stall Freedom on UI} & \textbf{Targeted Sub-ms Cancellation} \\
+\midrule
+External CLI Harness (Claude Code, Codex, SWE-agent~\cite{yang2024sweagent}) & No (disk only) & High ($N$ wrappers) & Yes (OS proc) & Partial & Yes (external) & No (PTY/poll) \\
+GUI Computer-Use Harness (pixel + click agents) & No (pixels) & Medium--High & Yes (OS proc) & Partial & Yes (external) & No \\
+Pure Single-Thread Image (Elisp-only agent packages) & \textbf{Yes} & \textbf{Low} (reflection) & N/A & No (GIL / 1 thread) & No (50--500\,ms stalls) & No \\
+In-Process Native FFI Module (C/Rust \texttt{emacs-module}) & \textbf{Yes} & \textbf{Low} & \textbf{No} (segfault kills host) & Yes & Partial (FFI alloc/GC) & Partial \\
+Mutex Sidecar Kernel (\texttt{lispm-kernel} v0.8) & \textbf{Yes} & \textbf{Low} & \textbf{Yes} & Yes & Mostly (5--7\,ms spikes) & Contended condvars \\
+\textbf{\textsc{LispM} Dual-Lisp CSP Split-Kernel (v0.9, Ours)} & \textbf{Yes} & \textbf{Low} & \textbf{Yes} & \textbf{Yes} (SBCL pools) & \textbf{Yes ($<$1\,ms max)} & \textbf{Yes (CAS gates/pipes)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{From Lisp Machines to Modern Agent Harnesses}
+
+On classic Lisp Machines~\cite{greenblatt1980lispm,moon1985symbolics,walker1987genera}, there was no boundary between the interactive shell, the editor (Zmacs), and system utilities: every artifact on screen was a typed \emph{presentation} backed by a live Lisp object, errors entered a resumable condition system rather than terminating processes, and extending the system meant defining a Lisp function in the running world.
+
+Modern LLM agent frameworks~\cite{yao2023react,yang2024sweagent,mei2024aios,packer2023memgpt} attempt to reconstruct an operating environment for autonomous agents from the outside in. Because an external harness runs in an isolated Python, Node.js, or Rust CLI process, it cannot directly read an editor's modified in-memory buffers, inspect active compiler diagnostics, or push reversible edits onto the user's undo ring. Bridging this gap via Model Context Protocol (MCP)~\cite{anthropic2024mcp} servers helps expose discrete endpoints, yet rapidly inflates prompt prefixes---a single GUI automation MCP server of 26 tools consumes roughly 14,000 tokens on every request---while confining the model to a static menu of operations. CodeAct~\cite{wang2024codeact} improves compositionality by letting agents emit Python or Bash scripts, but executing arbitrary scripts outside a fine-grained host permission model forfeits per-operation human approval and buffer-level atomicity.
+
+Table~\ref{tab:arch-comparison} contrasts existing points in the design space against \textsc{LispM}. Hosting agents directly inside GNU Emacs recovers the Lisp Machine's unified object world, but immediately confronts the physical limits of Emacs's execution engine.
+
+\input{figures/fig_arch}
+
+\subsection{Anatomy of Stalls in Single-Threaded Image Hosts}
+
+GNU Emacs's C runtime executes Lisp evaluation, timer callbacks, subprocess I/O filters, and display layout on one thread~\cite{monnier2020elisp}; even cooperative Lisp threads introduced in Emacs 26 multiplex onto that single lock and cannot execute in parallel across cores. Under multi-agent workloads, we observed four distinct sources of interactive freezes (quantified in \S\ref{sec:eval}):
+
+\begin{enumerate}
+  \item \textbf{Transcript \& Index Scanning + GC Amplification:} Listing and resumability across LispM, Claude Code, and Codex sessions require scanning hundreds of JSONL transcripts on disk (tens to hundreds of megabytes) to extract session titles, working directories, and turn-completion states. Parsing JSON lines in Elisp allocates millions of short-lived strings and cons cells, triggering 4--14 stop-the-world garbage collections per scan and stalling keystrokes for ~200\,ms.
+  \item \textbf{Subprocess Creation Storms:} Even when using Emacs's asynchronous \texttt{make-process} rather than synchronous \texttt{call-process}, spawning a burst of 32 short-lived Git or shell helpers stalls the main thread for over 53\,ms due to synchronous descriptor setup, environment array marshaling, \texttt{posix\_spawn}/\texttt{fork} overhead, and sentinel teardown.
+  \item \textbf{Main-Thread TLS \& Network Stalls:} Emacs's built-in \texttt{url.el} negotiates TLS handshakes on the main thread; refreshing package archives or fetching artifacts through an HTTP/SOCKS proxy freezes the cursor for hundreds of milliseconds per connection.
+  \item \textbf{Repository-Wide Search:} Searching thousands of project files synchronously in Elisp blocks input for 70--1,300\,ms; time-slicing Elisp into 30\,ms chunks avoids complete freezes but stretches wall-clock latency by 6$\times$ compared to multi-core native search.
+\end{enumerate}
+
+\subsection{Evolution Beyond FFI Modules and Mutexes}
+
+Our initial attempt to offload heavy work used a Rust dynamic module (\texttt{emacs-module.h}) loaded into Emacs's address space. While Rust remains well-suited for isolated leaf components with narrow interfaces---such as \textsc{LispM Desktop}'s off-thread Alacritty terminal emulator---using in-process FFI for a general-purpose agent kernel proved brittle: any panic, C library fault, or FFI lifetime bug terminates the host Emacs process and destroys unsaved buffers, while translating deeply nested S-expressions across C pointers adds complexity and main-thread allocation.
+
+Moving the kernel into an out-of-process SBCL Common Lisp executable (\texttt{lispm-kernel} v0.8) gave us process crash isolation, native multi-core threads without a GIL, isolated garbage collection, and native S-expression symmetry. However, v0.8 relied on conventional mutexes and condition variables around shared priority queues, output buffers, and transcript caches. Under heavy load (e.g., eight streaming agent terminals competing with cold session scans), mutexes introduced three pathologies: (1) fast admission and status paths queued behind contended locks, producing 5.4--6.6\,ms UI stall spikes; (2) cancelling a single superseded job required condition-variable broadcasts that woke unrelated workers only to re-contend; and (3) composing locks with asynchronous POSIX \texttt{SIGCHLD} process-exit hooks risked deadlocks or forced fallback to 10--50\,ms sleep-polling loops.
+
+Why not adopt the Actor model~\cite{hewitt1973actors}? Unbounded actor mailboxes obscure overload: a fast producer scanning directories or streaming command output floods memory before Emacs can drain it, and splitting sequential I/O lifecycles across asynchronous actor turns complicates structured \texttt{unwind-protect} resource cleanup. By contrast, Hoare's CSP~\cite{hoare1978csp,hoare1985csp} connects a small, static topology of sequential loops via explicit channels with bounded credit backpressure and broadcast cancellation gates, matching systems kernel requirements cleanly.

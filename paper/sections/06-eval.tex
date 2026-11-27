@@ -1,0 +1,120 @@
+\section{Evaluation}
+\label{sec:eval}
+
+We evaluate \textsc{LispM} and \texttt{lispm-kernel} to answer three questions:
+\begin{itemize}
+  \item \textbf{RQ1 (End-to-End UI Responsiveness):} How effectively does the lock-free CSP sidecar eliminate Emacs main-thread stalls and GC pauses compared to pure Elisp and an earlier mutex-based sidecar, both idle and under heavy multi-terminal load?
+  \item \textbf{RQ2 (CSP Kernel Scalability \& Tail Latency):} How does the zero-mutex $P_{\text{scheduler}}$ scale with concurrency, how fast do targeted cancellations wake blocked gates and \texttt{poll(2)} subprocesses, and does \texttt{credit-sink} bound memory without delaying control frames?
+  \item \textbf{RQ3 (Subprocess \& Coherent Search Workloads):} How much main-thread stall does offloading subprocess bursts (\texttt{exec}) and hybrid repository searches (\texttt{search-\allowbreak files}) eliminate, and what trade-offs arise?
+\end{itemize}
+
+\paragraph{Experimental Setup.}
+All experiments run on an Apple M1 Max (10 cores, arm64) running macOS with GNU Emacs 31.1 and SBCL 2.6.9 (\texttt{lispm-kernel} v0.9.0 compiled via \texttt{save-\allowbreak lisp-\allowbreak and-\allowbreak die}, 40.6\,MB standalone image). To quantify interactive freezes objectively without synthetic UI event bias, an Emacs high-frequency probe timer fires every $2.0\,\text{ms}$ throughout each workload and records scheduling lateness $\Delta t = \max(0, t_{\text{actual}} - t_{\text{scheduled}})$; any main-thread evaluation or GC pause delays the timer directly. Every end-to-end experiment executes four independent processes alternating \texttt{elisp-first} and \texttt{kernel-first} orders to eliminate OS page-cache bias, reporting medians across runs along with worst-case bounds. All benchmark scripts and raw JSON artifacts are archived in our repository.
+
+\input{figures/fig_ui_stall}
+
+\begin{table*}[t]
+\centering
+\caption{Session-discovery performance and Emacs 2\,ms timer stall quantiles across 256 synthetic Codex transcripts (68.6\,MB JSONL, medians of 4 alternating runs). Reference v0.8 mutex-kernel figures are taken from identical hardware and fixture configurations prior to the v0.9 lock-free CSP rewrite.}
+\label{tab:session-bench}
+\resizebox{\textwidth}{!}{%
+\footnotesize
+\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{Load Condition} & \textbf{Runtime Mode} & \textbf{Wall (ms)} & \textbf{p50 Stall (ms)} & \textbf{p95 Stall (ms)} & \textbf{p99 Stall (ms)} & \textbf{Median Max Stall (ms)} & \textbf{Emacs GCs} & \textbf{Emacs GC (ms)} \\
+\midrule
+\multirow{5}{*}{0 Terminals (Idle)}
+  & Pure Elisp (Cold)           & 191.15 & 0.29 & 189.17 & 189.17 & 189.17 & 4.0  & 55.78 \\
+  & Mutex Sidecar v0.8 (Cold)   & 210.48 & 0.00 &   0.23 &   0.72 &   5.42 & 0.0  &  0.00 \\
+  & \textbf{CSP Sidecar v0.9 (Cold)} & \textbf{226.96} & \textbf{0.10} & \textbf{0.36} & \textbf{0.54} & \textbf{0.92} & \textbf{0.0} & \textbf{0.00} \\
+  & Pure Elisp (Warm)           &   2.72 & 0.02 &   0.73 &   0.73 &   0.73 & 0.0  &  0.00 \\
+  & \textbf{CSP Sidecar v0.9 (Warm)} & \textbf{3.13}   & \textbf{0.19} & \textbf{0.40} & \textbf{0.40} & \textbf{0.40} & \textbf{0.0} & \textbf{0.00} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{8 Active Terminals\\($\sim$2.4\,MiB/s PTY)}}
+  & Pure Elisp (Cold)           & 195.94 & 0.31 & 193.97 & 193.97 & 193.97 & 4.0  & 59.31 \\
+  & Mutex Sidecar v0.8 (Cold)   & 283.74 & 0.00 &   0.75 &   3.36 &   6.64 & 0.0  &  0.00 \\
+  & \textbf{CSP Sidecar v0.9 (Cold)} & \textbf{239.22} & \textbf{0.04} & \textbf{0.40} & \textbf{0.63} & \textbf{0.76} & \textbf{0.0} & \textbf{0.00} \\
+  & Pure Elisp (Warm)           &   2.30 & 0.18 &   0.58 &   0.58 &   0.58 & 0.0  &  0.00 \\
+  & \textbf{CSP Sidecar v0.9 (Warm)} & \textbf{7.20}   & \textbf{0.13} & \textbf{0.68} & \textbf{0.68} & \textbf{0.68} & \textbf{0.0} & \textbf{0.00} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{RQ1: End-to-End Session Discovery and UI Stalls}
+
+We evaluate the canonical session-discovery workload: 256 synthetic Codex transcripts totaling 68.6\,MB of JSONL (64 short active, 64 short ended, 64 long 459\,KB active, and 64 long ended transcripts). Notably, \texttt{lispm-kernel} performs strictly more work than the baseline Elisp reader: in addition to extracting session metadata and titles (20.3\,MB read), it inspects the final 256\,KiB of the 64 long unended transcripts to compute \texttt{:turn-ended} for the heterogeneous agent bridge (37.1\,MB read total, $1.83\times$ more bytes), requiring exact 256-row ID agreement and 0-cold / 256-warm cache hit verification on every run. We test both an idle desktop (0 terminals, timer dispatch) and heavy concurrent load: eight active \texttt{lispm-desktop-term} (Rust Alacritty) terminals each streaming $\sim$300\,KiB/s of ANSI-colored output ($\sim$2.4\,MiB/s aggregate) scheduled via the desktop frame clock (\texttt{slice} $= 3\,\text{ms}$).
+
+Figure~\ref{fig:ui-stall} and Table~\ref{tab:session-bench} present the results across three runtime generations:
+\begin{enumerate}
+  \item \textbf{Elimination of Multi-Frame Freezes and Host GC:} Pure Elisp blocks Emacs continuously for the entire cold scan: median p95 and max timer stalls reach \textbf{189.17\,ms} (0 terminals) and \textbf{193.97\,ms} (8 terminals), dropping 11--12 frames at 60\,Hz (23 frames at 120\,Hz) and spending 55.8--59.3\,ms inside Emacs's mark-and-sweep collector. Both sidecar generations drop host Emacs GCs during cold scans to \textbf{zero} (all 71--75\,ms of parsing GC execute inside SBCL's isolated heap, peaking at 57--66\,MB).
+  \item \textbf{CSP v0.9 vs.\ Mutex v0.8 Tail Latency:} Replacing internal locks with our CSP topology reduces median worst-case UI stall from 5.42\,ms to \textbf{0.92\,ms} ($5.9\times$ lower) when idle, and from 6.64\,ms to \textbf{0.76\,ms} (\textbf{8.7$\times$ lower}; \textbf{254$\times$ lower} than pure Elisp) under 8-terminal load. Even the single worst sample across all four 8-terminal runs is \textbf{0.95\,ms}---comfortably below a 120\,Hz ProMotion frame budget (8.33\,ms)---and 8-terminal cold wall time improves from 283.74\,ms in v0.8 to 239.22\,ms in v0.9 ($1.19\times$ faster).
+  \item \textbf{Warm Snapshot Hits:} On warm scans, $P_{\text{cache}}$ matches all 256 nanosecond \texttt{stat} stamps in memory without file opens, completing in 3.13\,ms (0.40\,ms max stall); moreover, \textsc{LispM}'s UI renders immediately from the previous cached list while refreshing asynchronously.
+\end{enumerate}
+
+\input{figures/fig_csp_scaling}
+
+\begin{table}[t]
+\centering
+\caption{Microbenchmark of \texttt{lispm-kernel} v0.9 CSP cancellation wakeup and \texttt{credit-sink} backpressure invariants.}
+\label{tab:csp-micro}
+\resizebox{\columnwidth}{!}{%
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{CSP Mechanism / Metric} & \textbf{p50} & \textbf{p95} & \textbf{p99} & \textbf{Max / Bound} \\
+\midrule
+In-memory \texttt{cancel-token} gate ($n=200$) & 27\,$\mu$s & 59\,$\mu$s & 120\,$\mu$s & 211\,$\mu$s \\
+\texttt{poll(2)} \texttt{wakeup-pipe} + \texttt{SIGTERM} ($n=50$) & 0.51\,ms & 0.58\,ms & 0.63\,ms & 0.63\,ms \\
+\texttt{credit-sink} urgent control bypass & 2.0\,$\mu$s & --- & --- & 2.0\,$\mu$s \\
+\texttt{credit-sink} peak queued (16\,MiB stream) & --- & --- & --- & \textbf{4,194,304\,B} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{RQ2: CSP Scheduler Scaling, Cancellation, and Backpressure}
+
+To isolate the overhead of the wire protocol and lock-free CSP coordinator, we benchmark full round-trip execution (\texttt{handle-line} wire parse $\to$ \texttt{control-mbox} $\to$ $P_{\text{scheduler}}$ admission/dispatch $\to$ worker $\to$ \texttt{credit-sink} $\to$ $P_{\text{writer}}$ wire format) across concurrency levels $C \in \{1, 4, 16, 64\}$ across 8 owners (Figure~\ref{fig:csp-scaling}). At $C=1$, end-to-end wire+CSP round-trip median latency is just \textbf{14\,$\mu$s} (52.3\,kreq/s). As concurrency rises to $C=16$ and $C=64$, sequential single-owner batching in $P_{\text{scheduler}}$ and $P_{\text{writer}}$ scales throughput to \textbf{141.7\,kreq/s} and \textbf{153.8\,kreq/s}, respectively, while keeping $C=64$ p99 latency at \textbf{566\,$\mu$s}.
+
+Table~\ref{tab:csp-micro} evaluates cancellation reactivity and backpressure:
+\begin{itemize}
+  \item \textbf{Sub-Millisecond Targeted Cancellation:} Cancelling a blocked \texttt{wait} job via \texttt{cancel-token} settles end-to-end on the wire in \textbf{27\,$\mu$s} (p50) and \textbf{120\,$\mu$s} (p99). More importantly, cancelling an active external \texttt{/bin/sh} subprocess blocked inside \texttt{poll(2)} traverses the 64-bit CAS \texttt{wakeup-pipe}, sends process-group \texttt{SIGTERM}, reaps \texttt{SIGCHLD}, and emits \texttt{(done id cancelled nil)} in \textbf{0.51\,ms} (p50) and \textbf{0.63\,ms} (p99)---eliminating the 10--50\,ms latency floor of timer-polled process loops.
+  \item \textbf{Exact Byte-Credit Bound \& Control Progress:} Streaming 16\,MiB (512 $\times$ 32\,KiB chunks) into a stalled 4\,MiB \texttt{credit-sink} halts producer threads at \textbf{exactly 4,194,304 bytes} (4.000\,MiB, zero byte overshoot), while a concurrent \texttt{credit-sink-put-control} settlement bypasses the saturated sink in \textbf{2.0\,$\mu$s}.
+\end{itemize}
+
+\input{figures/fig_offload_workloads}
+
+\begin{table}[t]
+\centering
+\caption{Subprocess burst (32 $\times$ \texttt{git rev-parse HEAD}) and repository regex search across 202 real \textsc{LispM} \texttt{.el} files (6.47\,MB, 6,231 matches, 3 dirty open buffers; medians of 4 runs).}
+\label{tab:exec-search}
+\resizebox{\columnwidth}{!}{%
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Workload} & \textbf{Mechanism} & \textbf{Wall (ms)} & \textbf{p95 Stall} & \textbf{p99 Stall} & \textbf{Max Stall} \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{32$\times$ \texttt{git}\\Burst}}
+  & Sync \texttt{call-process}    & 508.05 & 506.07\,ms & 506.07\,ms & 506.07\,ms \\
+  & Async \texttt{make-process}   &  71.75 &  53.48\,ms &  53.48\,ms &  53.48\,ms \\
+  & \textbf{CSP \texttt{lispm-kernel-exec}} & \textbf{962.84} & \textbf{0.36\,ms} & \textbf{0.49\,ms} & \textbf{17.76\,ms} \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{202-File\\Search}}
+  & Elisp Sync Search             &  74.20 &  72.23\,ms &  72.23\,ms &  72.23\,ms \\
+  & \textbf{CSP \texttt{search-files}} & \textbf{66.35} & \textbf{0.52\,ms} & \textbf{0.73\,ms} & \textbf{0.73\,ms} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{RQ3: Subprocess Bursts and Coherent Search}
+
+Figure~\ref{fig:offload-workloads} and Table~\ref{tab:exec-search} evaluate two frequent coding-agent operations: spawning a burst of 32 \texttt{git rev-parse HEAD} commands and running a regex search (\texttt{(defun lispm-[a-z0-9-]+}) across all 202 Emacs Lisp source files of \textsc{LispM} (6.47\,MB, 6,231 definitions, with 3 buffers held open in Emacs).
+
+First, the 32-process burst exposes a crucial surprise: even Emacs's native \emph{asynchronous} \texttt{make-process} stalls the main thread for \textbf{53.48\,ms} (over three 60\,Hz frames) because spawning 32 OS processes synchronously setup-forks pipes and environments on Emacs's thread. Offloading via \texttt{lispm-\allowbreak kernel-\allowbreak exec} drops steady-state p95 and p99 main-thread stalls to \textbf{0.36\,ms} (\textbf{148$\times$ lower} than async \texttt{make-process}, \textbf{1,405$\times$ lower} than \texttt{call-process}) and \textbf{0.49\,ms}. At the same time, Table~\ref{tab:exec-search} reveals a clear engineering trade-off: submitting all 32 requests in a single tight Elisp loop incurs a one-time 17.76\,ms submission spike (including 16.2\,ms across two Emacs GCs) from serializing the full \texttt{process-environment} 32 times on Emacs's thread, and total wall time rises to 962.8\,ms because \texttt{lispm-kernel} intentionally bounds its \texttt{:io} pool to 4 concurrent child processes rather than unleashing a 32-way fork storm. Caching an environment generation digest across calls would eliminate the 17.8\,ms submission spike directly.
+
+Second, on the 202-file (6.47\,MB) repository search, hybrid \texttt{search-files} finishes faster in wall-clock time (66.35\,ms vs.\ 74.20\,ms) while slashing p95 main-thread stall from 72.23\,ms to \textbf{0.52\,ms} (\textbf{139$\times$ lower}) and max stall to \textbf{0.73\,ms}. It returns 6,142 matches from the 199 closed files in parallel and delegates the 3 open buffers (\texttt{:open t}) back to Emacs to recover the remaining 89 live-buffer definitions cleanly.

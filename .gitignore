@@ -1,0 +1,18 @@
+# Build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.bcf
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.run.xml
+paper/*.synctex.gz
+paper/*.toc
+paper/figures/*.aux
+paper/figures/*.log
+
+# Local compiled binaries (rebuilt via scripts)
+data/bin/
+.DS_Store

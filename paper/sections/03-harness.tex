@@ -1,0 +1,53 @@
+\section{Image-Native Agent Harness}
+\label{sec:harness}
+
+Before detailing the sidecar kernel, we formalize how \textsc{LispM} (\texttt{lispm-agent}) embeds autonomous agents inside the live Emacs image. Every traditional external-harness subsystem maps onto a first-class Emacs abstraction.
+
+\subsection{Agent Object Model and Permission Ceilings}
+
+\textsc{LispM} separates static capability specifications (\emph{roles}) from live project conversations (\emph{agents}) and persistent cross-project identities (\emph{characters}):
+\begin{itemize}
+  \item A \textbf{Role} ($\rho$) defines instructions, an allowed tool set $\mathcal{T}_\rho$, a permission policy $\pi_\rho : \mathcal{C} \to \{\texttt{auto}, \texttt{ask}, \texttt{deny}\}$ over nine capability classes ($\mathcal{C}$: \texttt{read}, \texttt{memory}, \texttt{comm}, \texttt{lisp}, \texttt{write}, \texttt{shell}, \texttt{exec}, \texttt{web}, and \texttt{mcp}), and model parameters.
+  \item An \textbf{Agent} ($a$) is an active session of role $\rho$ rooted at a directory (local path or remote TRAMP target such as \texttt{/ssh:vm:/work/}). Crucially, an agent is an in-memory Lisp struct rather than an OS thread or process, transitioning through a five-state event-loop machine---\texttt{idle} $\to$ \texttt{requesting} $\to$ (\texttt{acting} $\mid$ \texttt{waiting}) $\to$ \texttt{idle}, plus \texttt{compacting} during context handover. Ten concurrent agents awaiting model responses or human approvals consume near-zero host memory and zero OS threads.
+\end{itemize}
+
+\paragraph{Monotonic Delegation and Cycle-Free Wait Graphs.}
+Agents collaborate asynchronously via \texttt{send\_message} and \texttt{ask\_agent}. When caller $a_1$ delegates a subtask to a subagent $a_2$ of role $\rho_2$, \textsc{LispM} enforces a strict monotonic permission ceiling under the total order $\texttt{deny} \prec \texttt{ask} \prec \texttt{auto}$:
+\begin{equation}
+  \forall c \in \mathcal{C}, \quad \pi_{a_2}(c) = \min_{\prec}\bigl(\pi_{\rho_2}(c),\, \pi_{a_1}(c)\bigr)
+\end{equation}
+This prevents confused-deputy privilege escalation: a read-only \texttt{reviewer} role ($\pi(\texttt{write}) = \texttt{deny}$) cannot achieve file modifications by spawning a \texttt{coder} subagent. Because an agent may issue parallel \texttt{ask\_agent} calls in one response, active waits form a directed graph $G = (V, E)$; before admitting a delegation $(a_1 \to a_2)$, the runtime traverses $G$ to reject any edge that closes a dependency cycle. Both the caller's \texttt{:ASKED:} call property, the callee's ceiling (\texttt{\#+lispm\_ceiling:}), and pending \texttt{inbox.org} entries are persisted to disk so interrupted multi-agent delegations resume seamlessly across editor restarts.
+
+\paragraph{Zero-Modification Heterogeneous Agent Bridge.}
+Through \texttt{lispm-agents-bridge}, external CLI and daemon agents running inside Emacs terminals (Claude Code, Codex, Hermes, Holon, OpenClaw) participate as peers in the same collaboration graph without modifying their binaries. Each terminal receives an ephemeral localhost MCP server authenticated by a per-session token (exposing seven collaboration and skill tools plus read-only views of Emacs selections, dirty buffers, and Flymake diagnostics), while incoming peer messages are injected into the CLI's input composer \emph{only} when \texttt{lispm-kernel}'s transcript scanner confirms the target's \texttt{:turn-ended} predicate is true---preventing injected newlines from accidentally answering an interactive approval prompt.
+
+\subsection{The Buffer Is the Context: Prefix-Cache Co-Design}
+
+A central architectural invariant of \textsc{LispM} is that \emph{the session's Org-mode buffer is the single source of truth for the LLM context}. Prior to every API request, \texttt{lispm-transcript-parse} compiles the Org outline into the canonical Messages representation; the interactive chat UI (\texttt{lispm-chat}) is a stateless view projected from this buffer. Users can delete an Org subtree to make the agent forget a dead-end exploration, tag a heading \texttt{:ignore:} to exclude it from prompts, or add private \texttt{* Notes} headings that are never transmitted.
+
+Treating an editable text buffer as live LLM context creates a subtle systems tension with modern model serving: frontier APIs bind preserved reasoning blocks (\texttt{thinking}) and KV prompt caches~\cite{kwon2023vllm} to a \emph{byte-identical conversation prefix}. \textsc{LispM} resolves this tension via three mechanisms:
+\begin{enumerate}
+  \item \textbf{Byte-Exact Round-Tripping:} Assistant text blocks use Org source-block comma escaping for leading \texttt{*} or \texttt{\#+} tokens with deterministic trailing-newline stripping, while opaque \texttt{thinking} blocks are stored verbatim as folded JSON drawers, verified by property round-trip tests.
+  \item \textbf{Session-Frozen Prefix Schemas:} The system prompt, initial memory index snapshot, and core tool schemas are frozen at session start. Deferred MCP/Lisp tools discovered mid-session via fuzzy \texttt{search\_tools} append monotonically to the session's tool list, incurring at most one prefix invalidation per discovery batch.
+  \item \textbf{Graceful Prefix Invalidation:} When a user intentionally edits earlier conversation history, requests carry \texttt{prefix\_mismatch\_behavior: "drop\_block"}, instructing the provider to discard invalidated reasoning blocks after the edit point and rebuild the KV cache from the modified prefix forward rather than rejecting the turn.
+\end{enumerate}
+
+\subsection{Policy-Mediated Lisp Actions and Replay Continuations}
+
+To eliminate the granularity-versus-safety dilemma between single-step JSON tool calls and unrestricted \texttt{eval\_elisp}, \textsc{LispM} introduces \textbf{\texttt{run\_lisp}} (\texttt{lispm-lisp.el}): an effect-mediated Lisp execution substrate where agent tools appear as keyword-argument Lisp functions:
+\begin{lstlisting}
+(dolist (file (directory-files "lisp" t "\\.el\\'"))
+  (when (string-search "2025" (read_file :path file))
+    (edit_file :path file :old-text "2025" :new-text "2026")))
+\end{lstlisting}
+Forty file inspections and selective edits collapse into a single LLM round-trip, yet every tool invocation inside the loop traverses the agent's permission policy exactly as a top-level call would (\texttt{read\_file} runs automatically; \texttt{edit\_file} pauses for diff approval or raises a catchable \texttt{lispm-call-denied} condition).
+
+Because Emacs Lisp lacks delimited continuations or coroutines to suspend an active stack frame while awaiting asynchronous human approval, \texttt{run\_lisp} enforces \emph{pure prefix computation} and implements \textbf{deterministic replay continuation}:
+\begin{itemize}
+  \item \textbf{Static \& Dynamic Purity Confinement:} Before evaluation, an AST verifier restricts expressions to special forms, hygienic standard macros (scanning macro bodies prior to expansion to block compile-time escapes such as \texttt{eval-when-\allowbreak compile}), and functions marked \texttt{side-effect-\allowbreak free} or \texttt{pure}. At runtime, higher-order calls (\texttt{funcall}, \texttt{mapcar}) check callable allowlists, destructive list operations (\texttt{nconc}, \texttt{sort}) copy inputs, point motion outside temporary buffers requires \texttt{save-\allowbreak excursion}, and file-name handlers (TRAMP) and text display properties are stripped.
+  \item \textbf{Memoized Replay:} When tool call $k$ inside a \texttt{run\_lisp} program requires approval or async I/O, evaluation aborts cleanly and records call $k$ as a \texttt{*** Asks:} child heading under the \texttt{run\_lisp} Org entry. Once settled, the program re-executes from the start; calls $1 \dots k-1$ return their memoized results in $O(1)$ without re-executing effects, deterministically reconstructing the stack state at call $k$.
+\end{itemize}
+
+\subsection{Live Buffer Coherence, Turn Journals, and Restarts}
+
+Tools operate on live Emacs buffers rather than raw files: \texttt{read\_file} observes unsaved human edits, and \texttt{edit\_file} applies exact string replacements as a single Emacs undo step (\texttt{C-/}), streaming strike-through/insertion preview overlays directly into the target buffer as tokens arrive (\texttt{lispm-edits.el}). Before any tool touches a file, \texttt{lispm-tools--\allowbreak state} reconciles buffer and disk timestamps without interactive prompts: clean stale buffers auto-revert, whereas a buffer with unsaved human edits whose underlying file also changed on disk raises an explicit conflict error to the model rather than overwriting either side. To bound unrestricted tools (\texttt{run\_shell}, \texttt{eval\_elisp}), \textsc{LispM} snapshots the project worktree at turn boundaries into an out-of-tree Git repository (\path{projects/<proj>/journal.git}), enabling full-turn diffing and rollback (\texttt{lispm-revert-\allowbreak turn}) without polluting the user's Git history. Finally, early turn stops (network failures, step limits, context exhaustion, model refusals) signal structured Org \texttt{* WAITING Condition:} headings offering interactive Lisp Machine restarts (\texttt{retry}, \texttt{use-model}, \texttt{retry-larger}, \texttt{compact}, \texttt{abort}), governed automatically for unattended background agents via \texttt{lispm-unattended-\allowbreak condition-\allowbreak handlers}.

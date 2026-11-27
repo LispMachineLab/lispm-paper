@@ -1,0 +1,87 @@
+\documentclass[sigplan,10pt]{acmart}
+
+% Clean preprint / submission configuration compatible with TeX Live 2017+ acmart
+\settopmatter{printacmref=false, printccs=false, printfolios=true}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.14}
+
+% Allow clean line wraps in narrow dual-column paragraphs with code identifiers
+\setlength{\emergencystretch}{1.5em}
+\newcommand{\code}[1]{\texttt{\frenchspacing #1}}
+
+\definecolor{emerald}{RGB}{16,140,110}
+\definecolor{codebg}{RGB}{248,249,251}
+\definecolor{codeframe}{RGB}{215,220,228}
+\definecolor{codekw}{RGB}{25,84,166}
+\definecolor{codecmt}{RGB}{105,115,125}
+\definecolor{codestr}{RGB}{163,21,21}
+
+\lstdefinelanguage{LispWire}{
+  morekeywords={submit,cancel,supersede,stats,ping,pong,hello,chunk,done,
+                lispm-deftool,lispm-defrole,lispm-defagent,run_lisp,
+                read_file,edit_file,define-job,mbox-send,mbox-recv},
+  sensitive=true,
+  morecomment=[l]{;},
+  morestring=[b]"
+}
+
+\lstset{
+  language=LispWire,
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  framesep=3pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecmt}\itshape,
+  stringstyle=\color{codestr},
+  showstringspaces=false,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  aboveskip=5pt,
+  belowskip=5pt
+}
+
+\begin{document}
+
+\title[LispM: An Image-Native AI Agent Runtime with a Lock-Free CSP Sidecar Kernel]{LispM: An Image-Native AI Agent Runtime with a Lock-Free CSP Sidecar Kernel}
+
+\author{Ryan Kung}
+\affiliation{%
+  \institution{LispMachineLab}
+}
+\email{ryankungs@gmail.com}
+
+\begin{abstract}
+Modern AI coding and desktop agent harnesses execute outside the user's interactive software environment, communicating with editors and applications via file-system side effects, sprawling Model Context Protocol (MCP) schemas, or brittle pixel-scraping interfaces. Inverting this architecture---embedding agents directly as live objects inside a self-documenting Lisp image such as GNU Emacs---unifies the editor's unsaved buffers, undo trees, and introspection primitives with the agent runtime, collapsing dozens of ad-hoc tool wrappers into live image evaluation. However, hosting concurrent agents inside a 40-year-old single-threaded, stop-the-world garbage-collected Lisp image exposes a severe responsiveness ceiling: scanning multi-megabyte agent transcripts, searching repositories, negotiating TLS, or spawning subprocess bursts stalls the host event loop for hundreds of milliseconds.
+
+We present \textsc{LispM}, an image-native agent runtime that resolves this tension through a \emph{dual-Lisp split-kernel architecture}. Stateful workspace semantics---editable Org-mode context buffers, dirty-buffer coherence, policy-mediated Lisp actions (\texttt{run\_lisp}), out-of-tree Git turn journals, and condition/restart recovery---remain inside GNU Emacs's single-threaded image. Latency-critical parallel workloads are offloaded over a zero-eval S-expression wire protocol to \texttt{lispm-\allowbreak kernel}, a crash-isolated Steel Bank Common Lisp (SBCL) sidecar process coordinated exclusively via \emph{lock-free Communicating Sequential Processes (CSP)} without a single domain mutex. Inside \texttt{lispm-kernel}, a single-owner sequential scheduler, broadcast cancellation gates, a 4\,MiB byte-credit backpressure sink with zero-wait control bypass, and an async-signal-safe CAS wakeup pipe drive parallel worker pools while Emacs ingests results in 3\,ms frame-clock slices that yield immediately to keystrokes. Across 256 session transcripts (68.6\,MB JSONL) alongside eight active streaming terminals, \textsc{LispM} reduces median worst-case UI stall latency from 193.97\,ms in pure Emacs Lisp (and 6.64\,ms in an earlier mutex sidecar) to \textbf{0.76\,ms} (\textbf{254$\times$ lower}) with zero host garbage collections, while sustaining 153.8\,kreq/s CSP dispatch throughput and sub-millisecond subprocess cancellation.
+\end{abstract}
+
+\maketitle
+
+\input{sections/01-intro}
+\input{sections/02-background}
+\input{sections/03-harness}
+\input{sections/04-kernel}
+\input{sections/05-subsystems}
+\input{sections/06-eval}
+\input{sections/07-discussion-related}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

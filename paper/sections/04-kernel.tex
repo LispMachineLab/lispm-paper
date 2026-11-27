@@ -1,0 +1,71 @@
+\section{Lock-Free CSP Sidecar Kernel}
+\label{sec:kernel}
+
+To keep GNU Emacs's single thread permanently responsive while multiple agents execute heavy background workloads, \textsc{LispM} pairs Emacs with \texttt{lispm-kernel}, a standalone native executable compiled from Common Lisp via SBCL's \texttt{save-lisp-and-die}~\cite{rhodes2008sbcl}. This section presents its wire protocol, zero-mutex CSP runtime, async-signal-safe subprocess multiplexer, and frame-clock host dispatcher.
+
+\subsection{Zero-Eval S-Expression Wire Protocol}
+
+Emacs and \texttt{lispm-kernel} communicate over anonymous POSIX pipes (\texttt{stdin}/\texttt{stdout}), framing one S-expression datum per newline-terminated UTF-8 line:
+\begin{lstlisting}
+; Emacs -> Kernel
+(submit 7 scan-sessions (:agent codex :root "~/.codex/sessions/")
+        :owner 1 :generation 3 :priority 0)
+(cancel 7)          (supersede 1 4)          (stats)
+; Kernel -> Emacs
+(hello :protocol 1 :pid 4812 :lisp "SBCL 2.6.9" :jobs (...))
+(chunk 7 ((:id "..." :cwd "..." :title "..." :turn-ended t)))
+(done 7 success (:files 256 :rows 256 :cached 0 :turn-ended t))
+\end{lstlisting}
+
+Although both endpoints are Lisps, using Common Lisp's standard \texttt{cl:read} on untrusted or complex editor strings would introduce severe security and symbol-table hazards: reader macros (\texttt{\#.}) execute arbitrary code at read time, package-qualified symbols trigger reader errors or memory leaks via unbounded symbol interning, and Emacs Lisp's string escape syntax differs subtly from ANSI Common Lisp's (e.g., octal byte escapes vs.\ Unicode escapes and number-like symbols such as \texttt{1+}).
+
+We therefore implement a dedicated, non-evaluating wire lexer and printer (\texttt{src/wire.lisp}) paired with a structural validator in Emacs (\texttt{lispm-kernel--wire-p}):
+\begin{enumerate}
+  \item \textbf{Strict Data Algebra:} Only integers, UTF-8 strings, plain symbols/keywords, proper lists, and vectors nested to depth $\le 64$ may cross the wire. Emacs strips text properties before \texttt{prin1} serialization and rejects floats, improper lists, or ambiguous numeric symbols.
+  \item \textbf{Zero Unbounded Interning:} The kernel's reader rejects quote/backquote/sharp reader macros, decodes Emacs control and hex escapes (mapping invalid surrogates or raw bytes $>127$ to \texttt{U+FFFD}), and interns symbols \emph{exclusively into the \texttt{:keyword} package} (length $\le 256$), mapping \texttt{nil} and \texttt{t} to booleans. Conversely, the kernel prints keywords with a leading colon and internal status symbols (\texttt{done}, \texttt{success}) bare lowercase so Emacs's native C \texttt{read} parses responses at native speed.
+\end{enumerate}
+
+\subsection{CSP Process Topology and Primitives}
+
+Inside \texttt{lispm-kernel} v0.9, \emph{no two threads ever acquire a domain mutex or mutate shared scheduling tables}. Concurrency is expressed through four lock-free CSP primitives (\texttt{src/csp.lisp}) built directly atop SBCL's atomic compare-and-swap (\texttt{sb-ext:compare-and-swap}) and Michael--Scott lock-free queues~\cite{michael1996queues} (\texttt{:sb-concurrency}):
+
+\begin{enumerate}
+  \item \textbf{\texttt{mbox} (Fan-In/Private Channels):} Lock-free multi-producer single-consumer/multi-consumer mailboxes supporting non-blocking \texttt{mbox-send}, blocking/timed \texttt{mbox-recv}, and batch \texttt{mbox-drain}.
+  \item \textbf{\texttt{cancel-token} (Broadcast Cancellation Gate):} A one-shot broadcast primitive pairing an \texttt{sb-concurrency:\allowbreak gate} with an atomic CAS hook list. Invoking \texttt{cancel!} first opens the gate (so any thread waking from \texttt{await-cancel} immediately observes \texttt{(cancelled-p token)} $= \texttt{t}$) and then atomically transitions the hook list to \texttt{:cancelled}, executing registered cleanup callbacks exactly once. Registering a hook on an already-cancelled token invokes the callback inline immediately, eliminating check-then-act races.
+  \item \textbf{\texttt{credit-sink} (Byte-Budgeted Outbox with Control Bypass):} Standard bounded channels suffer a critical flaw in RPC multiplexing: if streaming \texttt{chunk} messages fill the channel, final \texttt{done} settlements or \texttt{protocol-\allowbreak error} replies also block, causing worker starvation or deadlock. \texttt{credit-sink} decouples data flow control from control progress. Data chunks atomically reserve $|s|$ bytes via CAS against a $B_{\max} = 4\,\text{MiB}$ ceiling (permitting a single oversized chunk when current occupancy is zero). When $|s| + \text{waiting} > B_{\max}$, the emitting worker enqueues a local gate onto \texttt{room-waiters}, registers a \texttt{cancel-token} wakeup hook, re-verifies occupancy and cancellation after enqueueing (preventing lost wakeups), and suspends. Crucially, \texttt{credit-sink-\allowbreak put-\allowbreak control} bypasses credit reservation entirely, guaranteeing $O(1)$ wait-free enqueueing for \texttt{done}, \texttt{pong}, and \texttt{stats} frames. When $P_{\text{writer}}$ drains a batch via \texttt{credit-sink-\allowbreak take}, it atomically decrements \texttt{waiting} by the summed chunk bytes and opens queued waiter gates.
+  \item \textbf{\texttt{work-group} (Persistent Work-Helping Subworker Pool):} To parallelize intra-job batches (e.g., scanning 256 transcripts or searching 200 files) without spawning transient OS threads per request, \texttt{work-group-map} posts a shared \texttt{batch} descriptor (holding atomic \texttt{next-\allowbreak index} and \texttt{in-flight} counters plus a completion gate) to $k-1$ persistent subworkers and immediately joins execution on the calling worker thread (\emph{caller work-helping}). The final participant to decrement \texttt{in-flight} upon exhaustion or \texttt{cancel-token} firing opens the batch gate.
+\end{enumerate}
+
+\subsection{Single-Owner Coordinator (\texorpdfstring{$P_{\text{scheduler}}$}{P\_scheduler})}
+
+All request lifecycle state---active request map, per-owner request counts, owner generation numbers, and class priority queues (\texttt{:cpu} and \texttt{:io})---is owned exclusively by a single sequential process, $P_{\text{scheduler}}$, consuming events from \texttt{control-mbox}:
+\begin{equation}
+\begin{aligned}
+  \mathcal{E} ::= \;& \texttt{:submit} \mid \texttt{:cancel} \mid \texttt{:supersede} \\
+  \mid\;& \texttt{:worker-ready} \mid \texttt{:settled} \mid \texttt{:shutdown}
+\end{aligned}
+\end{equation}
+
+\paragraph{Bounded Admission and Generation Superseding.}
+$P_{\text{scheduler}}$ enforces a global cap of $N_{\max} = 256$ in-flight requests and $N_{\text{owner}} = 64$ per subsystem owner (rejecting excess submissions immediately with \texttt{(done id rejected capacity)} so callers fall back gracefully). Each UI view or subsystem tags submissions with an \texttt{:owner} ID and monotonically increasing \texttt{:generation} $g$. Submitting with $g > g_{\text{cur}}(\text{owner})$, or sending \texttt{(supersede owner $g$)}, advances $g_{\text{cur}}$; $P_{\text{scheduler}}$ immediately removes older queued requests of that owner (settling them as \texttt{cancelled}) and fires \texttt{cancel!} on running ones, while rejecting late arrivals with $g < g_{\text{cur}}$ as \texttt{stale}.
+
+\paragraph{Starvation-Free Aging Dispatch.}
+Idle workers of class $c \in \{\texttt{:cpu}, \texttt{:io}\}$ send \texttt{(:worker-ready $c$ $m_w$)} containing their private mailbox $m_w$ to \texttt{control-mbox}. $P_{\text{scheduler}}$ matches idle workers against the highest effective-priority request in $Q_c$, where priority ages linearly with wait time to prevent low-priority background scans from starving behind interactive bursts:
+\begin{equation}
+  P_{\text{eff}}(r, t) = P_0(r) + \left\lfloor \frac{t - t_{\text{sub}}(r)}{\Delta_{\text{age}}} \right\rfloor, \quad \Delta_{\text{age}} = 50\,\text{ms}
+\end{equation}
+with ties broken FIFO. Every accepted request is guaranteed \emph{exact-once terminal settlement}: whether a job returns normally, raises a Common Lisp condition, or throws \texttt{'cancelled} at a \texttt{(checkpoint)}, $P_{\text{scheduler}}$ transitions its state to \texttt{:answered} once and emits \texttt{(done id status value)} via \texttt{credit-sink-\allowbreak put-\allowbreak control}.
+
+\subsection{Async-Signal-Safe Subprocess Multiplexing}
+
+External program execution (\texttt{src/exec.lisp}) illustrates why eliminating locks matters at the OS boundary. Spawning a child process requires simultaneously streaming \texttt{stdin}, draining \texttt{stdout} (preserving split multi-byte UTF-8 sequences across 64\,KiB reads) and \texttt{stderr} (into a bounded 64\,KiB circular \texttt{byte-ring}), enforcing deadlines, reacting to child termination (\texttt{SIGCHLD}), and aborting immediately on \texttt{cancel-token} firing without helper threads or sleep-polling.
+
+Signaling an SBCL gate or mutex inside SBCL's \texttt{:status-hook} (which runs asynchronously upon \texttt{SIGCHLD}) is unsafe and risks lock re-entrancy deadlocks. We solve this with a lock-free, reference-counted \textbf{\texttt{wakeup-pipe}} whose entire lifecycle is packed into one 64-bit machine word (\texttt{state}):
+\begin{equation}
+  \texttt{state} = (\text{writers}_{\text{in-flight}} \ll 32) \;\mid\; (\text{wfd} + 1)
+\end{equation}
+where lower bits $= 0$ denote a closed write descriptor. Both the \texttt{SIGCHLD} status hook and the request's \texttt{cancel-token} hook invoke \texttt{wakeup-poke}: a CAS loop increments the upper 32-bit writer count if the lower 32 bits are non-zero, writes 1 byte via raw \texttt{unix-write} to the non-blocking pipe, and decrements the writer count---closing \texttt{wfd} if and only if a concurrent \texttt{close-wakeup-pipe} cleared the lower bits while the write was in flight. Consequently, a single \texttt{:io} worker multiplexes \texttt{[wakeup-rfd, stdin-fd, stdout-fd, stderr-fd]} inside one native \texttt{poll(2)} loop, waking in microseconds upon cancellation to send \texttt{SIGTERM} (followed after 1\,s by \texttt{SIGKILL}) to the child's process group.
+
+\subsection{Frame-Clock Time-Sliced Host Ingestion}
+
+Isolating work in \texttt{lispm-kernel} is necessary but insufficient: if Emacs parsed thousands of incoming \texttt{chunk} lines inside its C process filter, redisplay would still stutter. In \texttt{lispm-kernel.el}, the process filter performs \emph{zero S-expression parsing}: it merely splits incoming strings on newline boundaries in $O(n)$ and pushes raw lines onto an \texttt{incoming} list. Actual parsing and callback execution happen in \texttt{lispm-kernel-\allowbreak dispatch}, which processes ready lines up to a strict slice budget ($\tau_{\text{slice}} = 3\,\text{ms}$, default \texttt{lispm-kernel-\allowbreak slice-\allowbreak seconds}) and yields immediately if Emacs detects pending keyboard or mouse input (\texttt{input-pending-p}). Under \textsc{LispM Desktop}, \texttt{lispm-kernel-\allowbreak scheduler} binds dispatch to the desktop frame clock at priority depth 10 (after terminal frame updates), achieving cooperative real-time scheduling without polling timers.

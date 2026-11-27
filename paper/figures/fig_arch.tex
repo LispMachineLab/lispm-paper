@@ -1,0 +1,97 @@
+% Figure 1: Dual-Lisp Split-Kernel Architecture of LispM
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    >=Latex,
+    box/.style={draw=black!75, rounded corners=2.5pt, fill=white, align=center, inner sep=3.5pt, line width=0.5pt},
+    hostbox/.style={box, fill=blue!5, draw=blue!55!black},
+    kernbox/.style={box, fill=orange!7, draw=orange!65!black},
+    wirebox/.style={draw=black!60, dashed, rounded corners=2pt, fill=gray!7, align=center, inner sep=3pt},
+    lbl/.style={font=\sffamily\bfseries\footnotesize, text=black!85}
+]
+
+% Outer containers
+\draw[rounded corners=5pt, fill=blue!2, draw=blue!45!black, line width=0.7pt]
+  (0.0, 0.0) rectangle (7.2, 5.15);
+\node[lbl, anchor=north west, text=blue!55!black] at (0.18, 5.02)
+  {GNU Emacs Host Image (Single Thread, Live State)};
+
+\draw[rounded corners=5pt, fill=orange!2, draw=orange!55!black, line width=0.7pt]
+  (9.7, 0.0) rectangle (17.7, 5.15);
+\node[lbl, anchor=north west, text=orange!60!black] at (9.88, 5.02)
+  {\texttt{lispm-kernel} Sidecar (SBCL Threads, Zero Domain Mutexes)};
+
+% Left side: Emacs Host
+\node[hostbox, minimum width=3.15cm, minimum height=0.95cm] (orgctx) at (1.82, 3.95)
+  {\textbf{Org Session Buffer}\\Byte-Exact LLM Context\\{\tiny \texttt{WAITING}$\to$\texttt{APPROVED}, Restarts}};
+
+\node[hostbox, minimum width=3.15cm, minimum height=0.95cm] (liveops) at (5.38, 3.95)
+  {\textbf{Image-Native Operators}\\{\tiny \texttt{eval\_elisp}, \texttt{run\_lisp} (Policy)}\\{\tiny Dirty Buffers, Undo, \texttt{journal.git}}};
+
+\node[hostbox, minimum width=6.5cm, minimum height=0.82cm] (agents) at (3.60, 2.55)
+  {\textbf{Agent Runtime \& Peer Bridge (\texttt{lispm-runtime}, \texttt{lispm-collab})}\\{\tiny Multi-Agent Inbox/Ceilings, Ephemeral MCP Servers, Dirty-Buffer Coherence}};
+
+\node[hostbox, fill=blue!11, minimum width=6.5cm, minimum height=0.95cm] (dispatch) at (3.60, 1.12)
+  {\textbf{Frame-Clock Time-Sliced Dispatcher (\texttt{lispm-kernel-dispatch})}\\{\tiny Line Filter $\to$ \texttt{ready} Queue $\to$ $\le$3\,ms Budget Slice, Preempted by Keystrokes}};
+
+\node[draw=black!50, fill=yellow!12, rounded corners=2pt, inner sep=2.5pt] (kbd) at (3.60, 0.28)
+  {\tiny User Typing / Redisplay / 60--120\,Hz Frame Clock (Never Blocked by Sidecar GC or I/O)};
+
+% Arrows inside Emacs
+\draw[<->, line width=0.5pt, draw=blue!55!black] (orgctx) -- (liveops);
+\draw[<->, line width=0.5pt, draw=blue!55!black] (orgctx.south) -- (1.82, 2.96);
+\draw[<->, line width=0.5pt, draw=blue!55!black] (liveops.south) -- (5.38, 2.96);
+\draw[<->, line width=0.5pt, draw=blue!55!black] (agents) -- (dispatch);
+\draw[->, line width=0.5pt, draw=black!65] (kbd) -- (dispatch);
+
+% Middle: Zero-Eval S-expr Wire
+\node[wirebox, minimum width=2.05cm, minimum height=1.25cm] (wire) at (8.45, 2.65)
+  {\textbf{Zero-Eval}\\{\textbf{S-Expr Wire}}\\[1pt]{\tiny \texttt{(submit id ...)}}\\{\tiny \texttt{(cancel / supersede)}}\\{\tiny \texttt{(chunk / done)}}};
+
+\draw[->, line width=0.75pt, draw=blue!60!black]
+  (7.2, 3.35) -- node[above, font=\ttfamily\tiny] {stdin} (9.7, 3.35);
+\draw[<-, line width=0.75pt, draw=orange!70!black]
+  (7.2, 1.35) -- node[below, font=\ttfamily\tiny] {stdout} (9.7, 1.35);
+
+% Right side: SBCL CSP Kernel
+\node[kernbox, minimum width=1.45cm, minimum height=0.82cm] (reader) at (10.65, 3.75)
+  {\textbf{$P_{\text{reader}}$}\\{\tiny Non-Intern}\\{\tiny Wire Lexer}};
+
+\node[kernbox, fill=orange!15, minimum width=2.45cm, minimum height=1.25cm] (sched) at (13.15, 3.75)
+  {\textbf{$P_{\text{scheduler}}$}\\{\tiny Single-Owner State}\\{\tiny Cap: 256 / 64 owner}\\{\tiny Aging + Supersede}};
+
+\node[kernbox, minimum width=2.55cm, minimum height=0.85cm] (cpuw) at (16.18, 4.15)
+  {\textbf{\texttt{:cpu} Pool + \texttt{work-group}}\\{\tiny \texttt{search-files}, Work-Helping}};
+
+\node[kernbox, minimum width=2.55cm, minimum height=0.95cm] (iow) at (16.18, 2.85)
+  {\textbf{\texttt{:io} Workers + $P_{\text{cache}}$}\\{\tiny \texttt{scan-sessions}, \texttt{fetch}, \texttt{exec}}\\{\tiny CAS \texttt{wakeup-pipe} + \texttt{poll(2)}}};
+
+\node[kernbox, fill=orange!14, minimum width=3.25cm, minimum height=0.95cm] (sink) at (14.35, 1.15)
+  {\textbf{\texttt{credit-sink} Outbox (4\,MiB)}\\{\tiny Chunks: CAS Credit + Cancel Gate}\\{\tiny Control \texttt{(done ...)}: 0-Wait Bypass}};
+
+\node[kernbox, minimum width=1.45cm, minimum height=0.82cm] (writer) at (10.65, 1.15)
+  {\textbf{$P_{\text{writer}}$}\\{\tiny Batch Drain}\\{\tiny FIFO Flush}};
+
+% CSP Channel connections
+\draw[->, line width=0.55pt, draw=orange!70!black]
+  (reader) -- node[above, font=\ttfamily\tiny] {ctrl} (sched);
+\draw[<->, line width=0.55pt, draw=orange!70!black]
+  (sched.east) -- (cpuw.west);
+\draw[<->, line width=0.55pt, draw=orange!70!black]
+  (sched.south east) -- (iow.west);
+\draw[->, line width=0.55pt, dashed, draw=red!70!black]
+  (sched.south) -- node[left, font=\ttfamily\tiny, text=red!70!black] {ctrl bypass} (13.15, 1.63);
+\draw[->, line width=0.55pt, draw=orange!70!black]
+  (iow.south) |- (sink.east);
+\draw[->, line width=0.55pt, draw=orange!70!black]
+  (cpuw.south east) -- (17.52, 3.72) -- (17.52, 0.95) -- (sink.south east);
+\draw[->, line width=0.65pt, draw=orange!70!black]
+  (sink) -- (writer);
+
+\end{tikzpicture}%
+}
+\caption{Architecture of \textsc{LispM}. Stateful editing, live buffer coherence, permission gating, and human-in-the-loop restarts reside inside GNU Emacs's single-threaded Lisp image (left). Latency-critical parallel I/O, transcript indexing, regex search, and subprocess multiplexing run in an isolated multi-threaded SBCL sidecar, \texttt{lispm-kernel} (right), coordinated purely through lock-free CSP channels without domain mutexes.}
+\label{fig:arch}
+\end{figure*}

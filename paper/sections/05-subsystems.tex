@@ -1,0 +1,29 @@
+\section{Split-Responsibility Subsystems}
+\label{sec:subsystems}
+
+Because \texttt{lispm-kernel} runs in a separate address space and intentionally cannot read or mutate Emacs buffers, subsystems that span disk state and live editor state require careful co-design. We highlight three production subsystems.
+
+\subsection{Incremental Session Indexing and \texorpdfstring{$P_{\text{cache}}$}{P\_cache}}
+
+\textsc{LispM}'s sidebar, terminal session picker, and cross-agent message bridge continuously query session histories of Codex (\texttt{rollout-*.jsonl}) and Claude Code (\texttt{PROJECT/*.jsonl}, including nested subagent trees). Reading entire multi-megabyte transcripts on every refresh is prohibitive.
+
+In \texttt{src/sessions.lisp}, \texttt{scan-sessions} bounds per-file I/O by reading only each transcript's 64\,KiB head and 16\,KiB tail (expanding to the first 1\,MiB only when Codex tool definitions push the first user prompt past 64\,KiB, and inspecting the final 256\,KiB when the 16\,KiB tail lacks a turn-boundary marker to compute \texttt{:turn-ended}). Every file is fingerprinted by a nanosecond-resolution POSIX \texttt{stat} stamp:
+\begin{equation}
+  \sigma(f) = \langle \text{kind},\, \text{size},\, \text{ino},\, \text{dev},\, t_{\text{mtime}}^{\text{ns}},\, t_{\text{ctime}}^{\text{ns}} \rangle
+\end{equation}
+To share cached readings across concurrent scans without read/write locks, a dedicated CSP custodian process, $P_{\text{cache}}$, maintains immutable \texttt{cache} snapshots tagged with monotonic epochs. At scan start, a worker requests the current immutable snapshot via \texttt{agent-cache} in $O(1)$ and fans out across four \texttt{work-group} threads with zero lock contention; unchanged files matching $\sigma(f)$ hit in memory without opening the file. At scan completion, the worker sends delta updates and the seen-file set to $P_{\text{cache}}$, which reconciles them against the base epoch and publishes a new snapshot while garbage-collecting deleted transcripts. On Emacs's side, views render immediately from the latest cached snapshot (zero blocking wait) and update reactively when background refreshes arrive; single-hop SSH projects automatically stage and talk to a remote \texttt{lispm-kernel} instance over SSH pipes.
+
+\subsection{Dirty-Buffer-Coherent Parallel Search}
+
+Agent codebase search (\texttt{search\_files}) exemplifies split-state coherence. Offloading regex search blindly to an external tool (such as \texttt{ripgrep}) searches disk files rather than modified Emacs buffers, violating \textsc{LispM}'s live-buffer invariant. Conversely, searching all files inside Emacs stalls the UI.
+
+LispM partitions the search across both runtimes (\path{src/search.lisp}):
+\begin{enumerate}
+  \item Emacs enumerates project files, collects the paths of buffers currently open with unsaved modifications ($F_{\text{open}}$), and submits \texttt{(:files $F$ :pattern $p$ :open-files $F_{\text{open}}$)} to \texttt{lispm-kernel}'s \texttt{:cpu} pool.
+  \item Inside \texttt{lispm-kernel}, a custom ripgrep-compatible regex engine scans all closed regular files ($F \setminus F_{\text{open}}$) in parallel across \texttt{work-group} threads, while immediately returning \texttt{(:file $f$ :open t)} placeholders for $f \in F_{\text{open}}$ without touching disk.
+  \item Emacs merges the kernel's parallel disk matches with in-memory searches over just the small set $F_{\text{open}}$ (and any remote TRAMP buffers), delivering multi-core speed with 100\% live-buffer fidelity.
+\end{enumerate}
+
+\subsection{Non-Blocking Downloads, HTTP Streaming, and Verified Prebuilts}
+
+Finally, \texttt{lispm-kernel} eliminates network and fork stalls across three remaining paths: (1) \texttt{lispm-\allowbreak kernel-\allowbreak package-\allowbreak mode} advises \texttt{package.el}'s \texttt{package--\allowbreak with-\allowbreak response-\allowbreak buffer-1}, offloading background archive downloads to \texttt{fetch} workers running \texttt{curl} off-thread while preserving Emacs's GPG signature verification; (2) \texttt{http-stream} streams SSE model API responses via \texttt{curl} using \texttt{wakeup-pipe} multiplexing without Emacs process-filter churn; and (3) \path{lispm-kernel-program.el} and \texttt{lispm-prebuilt} distribute platform binaries whose SHA-256 digests are pinned inside git-tracked Elisp source (\texttt{*-sums.eld}) rather than fetched from mutable release metadata, falling back transparently to pure Elisp whenever no verified binary is available.

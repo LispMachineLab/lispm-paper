@@ -1,0 +1,87 @@
+{
+  "source": "lispm-kernel/docs/session-benchmark*.json (2026-11-02 mutex kernel v0.8)",
+  "terminals_0": {
+    "elisp-cold": {
+      "elapsed_ms": 228.524,
+      "p50_ms": 0.062,
+      "p95_ms": 226.542,
+      "p99_ms": 226.542,
+      "max_ms": 226.542,
+      "gcs": 13.0,
+      "gc_ms": 109.453,
+      "rows": 256
+    },
+    "kernel-cold": {
+      "elapsed_ms": 210.484,
+      "p50_ms": 0.0,
+      "p95_ms": 0.225,
+      "p99_ms": 0.722,
+      "max_ms": 5.419,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    },
+    "elisp-warm": {
+      "elapsed_ms": 2.398,
+      "p50_ms": 0.018,
+      "p95_ms": 0.407,
+      "p99_ms": 0.407,
+      "max_ms": 0.407,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    },
+    "kernel-warm": {
+      "elapsed_ms": 4.272,
+      "p50_ms": 0.072,
+      "p95_ms": 0.21,
+      "p99_ms": 0.21,
+      "max_ms": 0.21,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    }
+  },
+  "terminals_8": {
+    "elisp-cold": {
+      "elapsed_ms": 244.317,
+      "p50_ms": 0.027,
+      "p95_ms": 242.336,
+      "p99_ms": 242.336,
+      "max_ms": 242.336,
+      "gcs": 10.5,
+      "gc_ms": 108.673,
+      "rows": 256
+    },
+    "kernel-cold": {
+      "elapsed_ms": 283.744,
+      "p50_ms": 0.0,
+      "p95_ms": 0.754,
+      "p99_ms": 3.364,
+      "max_ms": 6.644,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    },
+    "elisp-warm": {
+      "elapsed_ms": 2.171,
+      "p50_ms": 0.05,
+      "p95_ms": 0.445,
+      "p99_ms": 0.445,
+      "max_ms": 0.445,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    },
+    "kernel-warm": {
+      "elapsed_ms": 7.981,
+      "p50_ms": 0.172,
+      "p95_ms": 0.64,
+      "p99_ms": 0.64,
+      "max_ms": 0.64,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    }
+  }
+}
