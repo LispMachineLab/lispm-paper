@@ -18,10 +18,10 @@
     legend style={at={(0.03,0.96)}, anchor=north west, font=\tiny, draw=black!25, fill=white, inner sep=1.5pt}
 ]
 \addplot[ybar, bar width=13pt, fill=blue!45, draw=blue!75!black] coordinates {
-    (1, 52.34)
-    (4, 84.01)
-    (16, 141.74)
-    (64, 153.78)
+    (1, 47.12)
+    (4, 81.64)
+    (16, 142.41)
+    (64, 149.99)
 };
 \addlegendentry{Throughput (kreq/s)}
 \end{axis}
@@ -31,7 +31,7 @@
     height=4.3cm,
     symbolic x coords={1, 4, 16, 64},
     xtick=\empty,
-    ymin=0, ymax=680,
+    ymin=0, ymax=720,
     axis y line*=right,
     axis x line=none,
     ylabel={Round-Trip Latency ($\mu$s)},
@@ -40,22 +40,22 @@
     legend style={at={(0.97,0.96)}, anchor=north east, font=\tiny, draw=black!25, fill=white, inner sep=1.5pt}
 ]
 \addplot[color=orange!85!black, mark=*, thick] coordinates {
-    (1, 14.0)
+    (1, 16.0)
     (4, 36.0)
-    (16, 74.0)
+    (16, 66.0)
     (64, 394.0)
 };
 \addlegendentry{p50 ($\mu$s)}
 
 \addplot[color=red!75!black, mark=square*, thick, dashed] coordinates {
-    (1, 51.0)
-    (4, 73.0)
-    (16, 134.0)
-    (64, 566.0)
+    (1, 53.0)
+    (4, 92.0)
+    (16, 150.0)
+    (64, 628.0)
 };
 \addlegendentry{p99 ($\mu$s)}
 \end{axis}
 \end{tikzpicture}
-\caption{Full wire-lexer + lock-free CSP \texttt{$P_{\text{scheduler}}$} + worker + \texttt{credit-sink} round-trip scaling across concurrency $C \in \{1, 4, 16, 64\}$. Throughput reaches \textbf{153.8\,kreq/s} at $C=64$ while keeping p99 end-to-end latency at \textbf{566\,$\mu$s}.}
+\caption{Full wire-lexer + lock-free CSP \texttt{$P_{\text{scheduler}}$} + worker + \texttt{credit-sink} round-trip scaling across concurrency $C \in \{1, 4, 16, 64\}$. Throughput reaches \textbf{150.0\,kreq/s} at $C=64$ while keeping p99 end-to-end latency at \textbf{628\,$\mu$s}.}
 \label{fig:csp-scaling}
 \end{figure}

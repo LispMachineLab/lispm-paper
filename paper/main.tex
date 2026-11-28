@@ -1,19 +1,21 @@
-\documentclass[sigplan,10pt]{acmart}
+\documentclass[10pt,twocolumn]{article}
 
-% Clean preprint / submission configuration compatible with TeX Live 2017+ acmart
-\settopmatter{printacmref=false, printccs=false, printfolios=true}
-\renewcommand\footnotetextcopyrightpermission[1]{}
-\pagestyle{plain}
-
+\usepackage{arxiv}
+\usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{multirow}
-\usepackage{microtype}
 \usepackage{listings}
-\usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.14}
+\usepackage{url}
+\usepackage[colorlinks=true,
+            linkcolor={blue!55!black},
+            citecolor={teal!60!black},
+            urlcolor={blue!65!black},
+            pdfauthor={Ryan Kung},
+            pdftitle={LispM: A Live-Image AI Agent Runtime with a Lock-Free CSP Sidecar Kernel}]{hyperref}
 
 % Allow clean line wraps in narrow dual-column paragraphs with code identifiers
 \setlength{\emergencystretch}{1.5em}
@@ -55,23 +57,25 @@
   belowskip=5pt
 }
 
+\title{LispM: A Live-Image AI Agent Runtime with a\\Lock-Free CSP Sidecar Kernel}
+\shorttitle{LispM: A Live-Image AI Agent Runtime with a Lock-Free CSP Sidecar Kernel}
+\author{Ryan Kung}
+\affiliation{LispMachineLab}
+\email{ryankungs@gmail.com}
+\keywords{AI Agent Runtime, Live Lisp Image, Communicating Sequential Processes (CSP), Lock-Free Concurrency, Split-Kernel Architecture, GNU Emacs, Common Lisp}
+
 \begin{document}
 
-\title[LispM: An Image-Native AI Agent Runtime with a Lock-Free CSP Sidecar Kernel]{LispM: An Image-Native AI Agent Runtime with a Lock-Free CSP Sidecar Kernel}
+\twocolumn[{%
+  \maketitle
+  \begin{abstract}
+  Modern AI coding and desktop agent harnesses execute outside the user's interactive software environment, communicating with editors and applications via file-system side effects, sprawling Model Context Protocol (MCP) schemas, or brittle pixel-scraping interfaces. Inverting this architecture---hosting agents directly as first-class objects inside a self-documenting \emph{live runtime image} (in the Lisp Machine and Smalltalk tradition, realized atop GNU Emacs)---unifies the editor's unsaved buffers, undo trees, and introspection primitives with the agent runtime, collapsing dozens of ad-hoc tool wrappers into live image evaluation. However, hosting concurrent agents inside a 40-year-old single-threaded, stop-the-world garbage-collected Lisp image exposes a severe responsiveness ceiling: scanning multi-megabyte agent transcripts, searching repositories, negotiating TLS, or spawning subprocess bursts stalls the host event loop for hundreds of milliseconds.
 
-\author{Ryan Kung}
-\affiliation{%
-  \institution{LispMachineLab}
-}
-\email{ryankungs@gmail.com}
-
-\begin{abstract}
-Modern AI coding and desktop agent harnesses execute outside the user's interactive software environment, communicating with editors and applications via file-system side effects, sprawling Model Context Protocol (MCP) schemas, or brittle pixel-scraping interfaces. Inverting this architecture---embedding agents directly as live objects inside a self-documenting Lisp image such as GNU Emacs---unifies the editor's unsaved buffers, undo trees, and introspection primitives with the agent runtime, collapsing dozens of ad-hoc tool wrappers into live image evaluation. However, hosting concurrent agents inside a 40-year-old single-threaded, stop-the-world garbage-collected Lisp image exposes a severe responsiveness ceiling: scanning multi-megabyte agent transcripts, searching repositories, negotiating TLS, or spawning subprocess bursts stalls the host event loop for hundreds of milliseconds.
-
-We present \textsc{LispM}, an image-native agent runtime that resolves this tension through a \emph{dual-Lisp split-kernel architecture}. Stateful workspace semantics---editable Org-mode context buffers, dirty-buffer coherence, policy-mediated Lisp actions (\texttt{run\_lisp}), out-of-tree Git turn journals, and condition/restart recovery---remain inside GNU Emacs's single-threaded image. Latency-critical parallel workloads are offloaded over a zero-eval S-expression wire protocol to \texttt{lispm-\allowbreak kernel}, a crash-isolated Steel Bank Common Lisp (SBCL) sidecar process coordinated exclusively via \emph{lock-free Communicating Sequential Processes (CSP)} without a single domain mutex. Inside \texttt{lispm-kernel}, a single-owner sequential scheduler, broadcast cancellation gates, a 4\,MiB byte-credit backpressure sink with zero-wait control bypass, and an async-signal-safe CAS wakeup pipe drive parallel worker pools while Emacs ingests results in 3\,ms frame-clock slices that yield immediately to keystrokes. Across 256 session transcripts (68.6\,MB JSONL) alongside eight active streaming terminals, \textsc{LispM} reduces median worst-case UI stall latency from 193.97\,ms in pure Emacs Lisp (and 6.64\,ms in an earlier mutex sidecar) to \textbf{0.76\,ms} (\textbf{254$\times$ lower}) with zero host garbage collections, while sustaining 153.8\,kreq/s CSP dispatch throughput and sub-millisecond subprocess cancellation.
-\end{abstract}
-
-\maketitle
+  We present \textsc{LispM}, an in-image agent runtime that resolves this tension through a \emph{dual-Lisp split-kernel architecture}. Stateful workspace semantics---editable Org-mode context buffers, dirty-buffer coherence, policy-mediated Lisp actions (\texttt{run\_lisp}), out-of-tree Git turn journals, and condition/restart recovery---remain inside GNU Emacs's single-threaded image. Latency-critical parallel workloads are offloaded over a zero-eval S-expression wire protocol to \texttt{lispm-\allowbreak kernel}, a crash-isolated Steel Bank Common Lisp (SBCL) sidecar process coordinated exclusively via \emph{lock-free Communicating Sequential Processes (CSP)} without a single domain mutex. Inside \texttt{lispm-kernel}, a single-owner sequential scheduler, broadcast cancellation gates, a 4\,MiB byte-credit backpressure sink with wait-free control bypass, and an async-signal-safe CAS wakeup pipe drive parallel worker pools while Emacs ingests results in 3\,ms frame-clock slices that yield immediately to keystrokes. Across 256 session transcripts (68.6\,MB JSONL) alongside eight active streaming terminals, \textsc{LispM} reduces median worst-case UI stall latency from 193.97\,ms in pure Emacs Lisp (and 6.64\,ms in an earlier mutex sidecar) to \textbf{0.76\,ms} (\textbf{254$\times$ lower}, 0.95\,ms absolute worst-case across runs) with zero host garbage collections, while sustaining 150.0\,kreq/s CSP dispatch throughput and sub-millisecond subprocess cancellation.
+  \end{abstract}
+  \vspace{1.2ex}
+}]
+\thispagestyle{firstpage}
 
 \input{sections/01-intro}
 \input{sections/02-background}
@@ -81,7 +85,7 @@ We present \textsc{LispM}, an image-native agent runtime that resolves this tens
 \input{sections/06-eval}
 \input{sections/07-discussion-related}
 
-\bibliographystyle{ACM-Reference-Format}
+\bibliographystyle{abbrvnat}
 \bibliography{references}
 
 \end{document}

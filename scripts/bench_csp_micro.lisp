@@ -150,15 +150,15 @@
                  :poll-max-ms (quantile poll-latencies 0.9999d0)))
       (stop-kernel kernel :timeout 5))))
 
-(defun bench-credit-sink ()
-  "Verify credit-sink enforces 4 MiB ceiling on 16 MiB chunk stream while control messages bypass."
+(defun bench-credit-sink (&optional (bypass-trials 200))
+  "Verify credit-sink enforces 4 MiB ceiling on 16 MiB chunk stream while 200 control messages bypass."
   (let* ((limit (* 4 1024 1024))
          (chunk-size 32768)
          (total-chunks 512) ; 16 MiB total
          (sink (lispm-kernel/csp:make-credit-sink :limit limit))
          (payload (make-string chunk-size :initial-element #\x))
          (producer-saturated (sb-concurrency:make-gate :name "prod-sat" :open nil))
-         (control-bypass-us 0.0d0)
+         (bypass-samples (make-array bypass-trials :element-type 'double-float :fill-pointer 0))
          (producer
            (sb-thread:make-thread
             (lambda ()
@@ -168,12 +168,13 @@
                 (lispm-kernel/csp:credit-sink-put-chunk sink payload))))))
     (sb-concurrency:wait-on-gate producer-saturated :timeout 5)
     (sleep 0.01)
-    (let ((waiting-while-stalled (lispm-kernel/csp:credit-sink-waiting sink))
-          (t0 (now-us)))
-      (lispm-kernel/csp:credit-sink-put-control sink "(done 99 cancelled nil)")
-      (setf control-bypass-us (- (now-us) t0))
+    (let ((waiting-while-stalled (lispm-kernel/csp:credit-sink-waiting sink)))
+      (dotimes (k bypass-trials)
+        (let ((t0 (now-us)))
+          (lispm-kernel/csp:credit-sink-put-control sink (format nil "(done ~D cancelled nil)" k))
+          (vector-push (- (now-us) t0) bypass-samples)))
       (let ((received-msgs 0))
-        (loop while (< received-msgs (1+ total-chunks))
+        (loop while (< received-msgs (+ bypass-trials total-chunks))
               do (let ((batch (lispm-kernel/csp:credit-sink-take sink)))
                    (incf received-msgs (length batch))))
         (sb-thread:join-thread producer :timeout 5)
@@ -183,7 +184,11 @@
                 :streamed-bytes (* total-chunks chunk-size)
                 :waiting-while-stalled-bytes waiting-while-stalled
                 :peak-queued-bytes peak
-                :control-bypass-us control-bypass-us))))))
+                :bypass-trials bypass-trials
+                :bypass-p50-us (quantile bypass-samples 0.50d0)
+                :bypass-p95-us (quantile bypass-samples 0.95d0)
+                :bypass-p99-us (quantile bypass-samples 0.99d0)
+                :bypass-max-us (quantile bypass-samples 0.9999d0)))))))
 
 (defun write-microbench-json ()
   (let* ((c1 (bench-dispatch-concurrency 1 2000))
@@ -208,10 +213,11 @@
               (getf cancel :gate-p99-us) (getf cancel :gate-max-us)
               (getf cancel :poll-trials) (getf cancel :poll-p50-ms) (getf cancel :poll-p95-ms)
               (getf cancel :poll-p99-ms) (getf cancel :poll-max-ms))
-      (format s "  \"credit_sink\": {\"limit_bytes\": ~D, \"streamed_bytes\": ~D, \"stalled_bytes\": ~D, \"peak_bytes\": ~D, \"control_bypass_us\": ~,2F}~%"
+      (format s "  \"credit_sink\": {\"limit_bytes\": ~D, \"streamed_bytes\": ~D, \"stalled_bytes\": ~D, \"peak_bytes\": ~D, \"bypass_trials\": ~D, \"bypass_p50_us\": ~,2F, \"bypass_p95_us\": ~,2F, \"bypass_p99_us\": ~,2F, \"bypass_max_us\": ~,2F}~%"
               (getf credit :limit-bytes) (getf credit :streamed-bytes)
               (getf credit :waiting-while-stalled-bytes) (getf credit :peak-queued-bytes)
-              (getf credit :control-bypass-us))
+              (getf credit :bypass-trials) (getf credit :bypass-p50-us)
+              (getf credit :bypass-p95-us) (getf credit :bypass-p99-us) (getf credit :bypass-max-us))
       (format s "}~%"))
     (format t "~&Wrote ~A~%" out-path)))
 

@@ -1,20 +1,22 @@
 # lispm-paper
 
-Academic papers and reproducible evaluation artifacts for the **[LispM](https://lispm.ai)** ecosystem (`LispMachineLab`).
+Academic papers, arXiv source bundles, and reproducible evaluation artifacts for the **[LispM](https://lispm.ai)** ecosystem (`LispMachineLab`).
 
 ## Current Paper (Paper 1 — Systems / Runtime Track)
 
-**Title:** *LispM: An Image-Native AI Agent Runtime with a Lock-Free CSP Sidecar Kernel*  
-**Format:** ACM `sigplan` 10pt dual-column (EuroSys / SOSP / USENIX ATC style)  
-**Compiled PDF:** [`paper/main.pdf`](paper/main.pdf)
+**Title:** *LispM: A Live-Image AI Agent Runtime with a Lock-Free CSP Sidecar Kernel*  
+**Format:** Self-contained Two-Column **arXiv Preprint** (`paper/arxiv.sty` + `main.bbl` AutoTeX-ready)  
+**Recommended arXiv Categories:** Primary `cs.OS` (Operating Systems); Cross-list `cs.AI`, `cs.PL`, `cs.MA`  
+**Compiled PDF:** [`paper/main.pdf`](paper/main.pdf)  
+**Uploadable arXiv Bundle:** `dist/lispm-arxiv.tar.gz` (built & AutoTeX-verified via `make arxiv`)
 
 ### Core Contributions
-1. **Image-Native Agent Harness (`lispm-agent`):** Inverts conventional external agent harnesses by hosting agents as lightweight event-loop objects inside GNU Emacs, unifying editable Org-mode context buffers (with KV prefix-cache round-trip guarantees), dirty-buffer undo semantics, replayable policy-mediated Lisp actions (`run_lisp`), out-of-tree Git turn journals (`journal.git`), monotonic delegation ceilings, and Symbolics Genera-style condition/restart recovery.
-2. **Lock-Free CSP Sidecar Kernel (`lispm-kernel` v0.9):** Eliminates GNU Emacs's single-threaded evaluation and GC stalls without modifying Emacs's C core by offloading parallel compute/I/O over a zero-eval S-expression wire protocol to an isolated SBCL Common Lisp sidecar built with **zero domain mutexes** (`mbox`, one-shot `cancel-token` broadcast gates, 4 MiB byte-budgeted `credit-sink` with wait-free control bypass, persistent work-helping `work-group` pools, single-owner `P_scheduler`, and a 64-bit CAS `wakeup-pipe` unifying POSIX `SIGCHLD` with `poll(2)` cancellation).
+1. **Live-Image Agent Harness (`lispm-agent`, 40,792 LoC Elisp):** Inverts conventional external agent harnesses by hosting agents as lightweight event-loop objects inside GNU Emacs, unifying editable Org-mode context buffers (with KV prefix-cache round-trip guarantees), dirty-buffer undo semantics, replayable policy-mediated Lisp actions (`run_lisp`), out-of-tree Git turn journals (`journal.git`), monotonic delegation ceilings, and Symbolics Genera-style condition/restart recovery.
+2. **Lock-Free CSP Sidecar Kernel (`lispm-kernel` v0.9, 4,604 LoC SBCL CL + 2,857 LoC Elisp):** Eliminates GNU Emacs's single-threaded evaluation and GC stalls without modifying Emacs's C core by offloading parallel compute/I/O over a zero-eval S-expression wire protocol to an isolated SBCL Common Lisp sidecar built with **zero domain mutexes** (`mbox`, one-shot `cancel-token` broadcast gates, 4 MiB byte-budgeted `credit-sink` with wait-free control bypass, persistent work-helping `work-group` pools, single-owner `P_scheduler`, and a 64-bit CAS `wakeup-pipe` unifying POSIX `SIGCHLD` with `poll(2)` cancellation).
 3. **Split-Responsibility Coherence:** Preserves live unsaved editor state across process boundaries via epoch-versioned immutable session caches (`P_cache`) and hybrid parallel repository search (`search-files` delegating dirty open buffers back to Emacs).
 4. **Empirical Evaluation (Apple M1 Max, GNU Emacs 31.1, SBCL 2.6.9):**
-   - **256-Session Discovery (68.6 MB JSONL + 8 Active Streaming Terminals):** Cuts median max UI stall from **193.97 ms** in pure Elisp (and **6.64 ms** in mutex sidecar v0.8) to **0.76 ms** (**254x** and **8.7x** lower) with **0 ms** host Emacs GC.
-   - **CSP Microbenchmarks:** Scales wire + `P_scheduler` round-trip dispatch from **52.3 kreq/s** (14 us p50 at $C=1$) to **153.8 kreq/s** (566 us p99 at $C=64$); settles `cancel-token` gates in **27 us** (p50) and `poll(2)` subprocess cancellations in **0.51 ms** (p50); strictly enforces **4,194,304 B** peak chunk buffering while bypassing urgent control messages in **2.0 us**.
+   - **256-Session Discovery (68.6 MB JSONL + 8 Active Streaming Terminals):** Cuts median max UI stall from **193.97 ms** in pure Elisp (and **6.64 ms** in mutex sidecar v0.8) to **0.76 ms** (**254x** and **8.7x** lower; **0.95 ms** worst single sample across all runs) with **0 ms** host Emacs GC.
+   - **CSP Microbenchmarks:** Scales wire + `P_scheduler` round-trip dispatch from **47.1 kreq/s** (16 us p50 at $C=1$) to **150.0 kreq/s** (628 us p99 at $C=64$); settles `cancel-token` gates in **27 us** (p50) and `poll(2)` subprocess cancellations in **0.58 ms** (p50); strictly enforces **4,194,304 B** peak chunk buffering while 200 urgent control messages bypass in **<= 1.0 us** (p99).
    - **Subprocess Burst & Coherent Codebase Search:** Reduces p95 UI stall by **148x** over Emacs async `make-process` on 32-way `git` bursts (**0.36 ms** vs. **53.48 ms**) and by **139x** on 202-file (6.47 MB) repository regex search (**0.52 ms** vs. **72.23 ms**).
 
 ---
@@ -23,16 +25,18 @@ Academic papers and reproducible evaluation artifacts for the **[LispM](https://
 
 ```text
 lispm-paper/
-├── Makefile                        # Build PDF and re-run all benchmark suites (with explicit timeouts)
+├── Makefile                        # Build PDF, arXiv bundle, and benchmark suites (explicit timeouts)
 ├── paper/
+│   ├── arxiv.sty                   # Self-contained two-column arXiv preprint style
 │   ├── main.tex                    # Master LaTeX entry point
-│   ├── main.pdf                    # Compiled publication PDF
-│   ├── references.bib              # Verified bibliography
+│   ├── main.bbl                    # Pre-generated BibTeX output required by arXiv AutoTeX
+│   ├── main.pdf                    # Compiled arXiv preprint PDF
+│   ├── references.bib              # Verified bibliography source
 │   ├── figures/                    # Native TikZ / PGFPlots vector figures
-│   │   ├── fig_arch.tex            # Dual-Lisp split-kernel & CSP topology diagram
-│   │   ├── fig_ui_stall.tex        # 3-generation UI stall comparison (0 & 8 active terminals)
-│   │   ├── fig_csp_scaling.tex     # CSP scheduler throughput & latency scaling
-│   │   └── fig_offload_workloads.tex # Subprocess burst & coherent search responsiveness
+│   │   ├── fig_arch.tex
+│   │   ├── fig_ui_stall.tex
+│   │   ├── fig_csp_scaling.tex
+│   │   └── fig_offload_workloads.tex
 │   └── sections/
 │       ├── 01-intro.tex
 │       ├── 02-background.tex
@@ -47,24 +51,26 @@ lispm-paper/
 │   ├── v09-csp-session-8term.json
 │   ├── csp-microbench.json
 │   └── exec-search-bench.json
-└── scripts/                        # Reproducible benchmark harnesses
+└── scripts/                        # Packaging & reproducible benchmark harnesses
+    ├── package_arxiv.sh            # Packages dist/lispm-arxiv.tar.gz & tests pure-pdflatex AutoTeX build
     ├── run_session_benchmarks.py   # Builds isolated v0.9 kernel & runs 0/8-terminal session scans
     ├── bench_csp_micro.lisp        # SBCL microbenchmark for P_scheduler, cancel!, and credit-sink
     └── bench_exec_search.el        # Emacs 31 benchmark for 32x git burst and 202-file hybrid search
 ```
 
-## Building and Reproducing
+## Building, Packaging for arXiv, and Reproducing
 
 ```sh
-make pdf          # Compile paper/main.pdf via latexmk
-make bench-micro  # Re-run SBCL CSP microbenchmarks -> data/csp-microbench.json
+make pdf            # Compile paper/main.pdf via latexmk
+make arxiv          # Build & AutoTeX-verify dist/lispm-arxiv.tar.gz for direct upload to arxiv.org
+make bench-micro    # Re-run SBCL CSP microbenchmarks -> data/csp-microbench.json
 make bench-sessions # Rebuild v0.9 binary & run 0/8-terminal session scans -> data/v09-*.json
-make bench-exec   # Re-run subprocess burst & search benchmarks -> data/exec-search-bench.json
+make bench-exec     # Re-run subprocess burst & search benchmarks -> data/exec-search-bench.json
 ```
 
 ## Planned Paper Series Roadmap
 
-- [x] **Paper 1 (Systems / Runtime):** *LispM: An Image-Native AI Agent Runtime with a Lock-Free CSP Sidecar Kernel*
+- [x] **Paper 1 (Systems / Runtime):** *LispM: A Live-Image AI Agent Runtime with a Lock-Free CSP Sidecar Kernel*
 - [ ] **Paper 2 (PL / SE):** *Lisp Under Policy: Replayable Effect-Mediated Code Actions and Live-Image Grounding* (`lispm-lisp.el`, `lispm-ground.el`)
 - [ ] **Paper 3 (HCI / UIST):** *The Buffer Is the Context: Editable LLM Contexts, Presentations, and Reactive Multi-Agent Spatial Awareness* (`lispm-transcript.el`, `lispm-spotlight.el`, `lispm-office`)
 - [ ] **Paper 4 (Multi-Agent):** *Zero-Modification Interoperability and Monotonic Delegation Across Heterogeneous CLI Agents* (`lispm-agents-bridge.el`, `lispm-collab.el`)

@@ -1,0 +1,186 @@
+\begin{thebibliography}{25}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[{Anthropic}(2024)]{anthropic2024mcp}
+{Anthropic}.
+\newblock Model context protocol ({MCP}) specification.
+\newblock \url{https://modelcontextprotocol.io/specification}, 2024.
+
+\bibitem[Baumann et~al.(2009)Baumann, Barham, Dagand, Harris, Isaacs, Peter,
+  Roscoe, Sch{\"u}pbach, and Singhania]{baumann2009multikernel}
+A.~Baumann, P.~Barham, P.-E. Dagand, T.~Harris, R.~Isaacs, S.~Peter, T.~Roscoe,
+  A.~Sch{\"u}pbach, and A.~Singhania.
+\newblock The multikernel: A new {OS} architecture for scalable multicore
+  systems.
+\newblock In \emph{Proceedings of the ACM SIGOPS 22nd Symposium on Operating
+  Systems Principles (SOSP)}, pages 29--44. ACM, 2009.
+\newblock \doi{10.1145/1629575.1629579}.
+
+\bibitem[Blumofe and Leiserson(1999)]{blumofe1999workstealing}
+R.~D. Blumofe and C.~E. Leiserson.
+\newblock Scheduling multithreaded computations by work stealing.
+\newblock \emph{Journal of the ACM}, 46\penalty0 (5):\penalty0 720--748, 1999.
+\newblock \doi{10.1145/324133.324234}.
+
+\bibitem[Greenblatt et~al.(1980)Greenblatt, Knight, Holloway, and
+  Moon]{greenblatt1980lispm}
+R.~D. Greenblatt, T.~F. Knight, Jr., J.~T. Holloway, and D.~A. Moon.
+\newblock A {LISP} machine.
+\newblock \emph{SIGIR Forum}, 15\penalty0 (2):\penalty0 137--138, 1980.
+\newblock Also MIT AI Memo 444 (CONS/CADR), 1977.
+
+\bibitem[Gross(2023)]{gross2024nogil}
+S.~Gross.
+\newblock {PEP} 703: Making the global interpreter lock optional in {CPython}.
+\newblock In \emph{Python Enhancement Proposals}, 2023.
+\newblock Python Software Foundation.
+
+\bibitem[Hewitt et~al.(1973)Hewitt, Bishop, and Steiger]{hewitt1973actors}
+C.~Hewitt, P.~Bishop, and R.~Steiger.
+\newblock A universal modular {ACTOR} formalism for artificial intelligence.
+\newblock In \emph{Proceedings of the 3rd International Joint Conference on
+  Artificial Intelligence (IJCAI)}, pages 235--245, 1973.
+
+\bibitem[Hoare(1978)]{hoare1978csp}
+C.~A.~R. Hoare.
+\newblock Communicating sequential processes.
+\newblock \emph{Communications of the ACM}, 21\penalty0 (8):\penalty0 666--677,
+  1978.
+\newblock \doi{10.1145/359576.359585}.
+
+\bibitem[Hoare(1985)]{hoare1985csp}
+C.~A.~R. Hoare.
+\newblock \emph{Communicating Sequential Processes}.
+\newblock Prentice-Hall International, 1985.
+
+\bibitem[Ingalls(1981)]{ingalls1981smalltalk}
+D.~H.~H. Ingalls.
+\newblock Design principles behind {Smalltalk}.
+\newblock \emph{BYTE Magazine}, 6\penalty0 (8):\penalty0 286--298, 1981.
+
+\bibitem[Jimenez et~al.(2024)Jimenez, Yang, Wettig, Yao, Pei, Press, and
+  Narasimhan]{jimenez2024swebench}
+C.~E. Jimenez, J.~Yang, A.~Wettig, S.~Yao, K.~Pei, O.~Press, and K.~R.
+  Narasimhan.
+\newblock {SWE-bench}: Can language models resolve real-world {GitHub} issues?
+\newblock In \emph{Proceedings of the 12th International Conference on Learning
+  Representations (ICLR)}, 2024.
+
+\bibitem[Kwon et~al.(2023)Kwon, Li, Zhuang, Sheng, Zheng, Yu, Gonzalez, Zhang,
+  and Stoica]{kwon2023vllm}
+W.~Kwon, Z.~Li, S.~Zhuang, Y.~Sheng, L.~Zheng, C.~H. Yu, J.~Gonzalez, H.~Zhang,
+  and I.~Stoica.
+\newblock Efficient memory management for large language model serving with
+  {PagedAttention}.
+\newblock In \emph{Proceedings of the 29th Symposium on Operating Systems
+  Principles (SOSP)}, pages 611--626. ACM, 2023.
+\newblock \doi{10.1145/3600006.3613165}.
+
+\bibitem[Mei et~al.(2024)Mei, Li, Xu, Ye, Ge, and Zhang]{mei2024aios}
+K.~Mei, Z.~Li, S.~Xu, R.~Ye, Y.~Ge, and Y.~Zhang.
+\newblock {AIOS}: {LLM} agent operating system.
+\newblock In \emph{Proceedings of the First Conference on Language Modeling
+  (COLM)}, 2024.
+
+\bibitem[Michael and Scott(1996)]{michael1996queues}
+M.~M. Michael and M.~L. Scott.
+\newblock Simple, fast, and practical non-blocking and blocking concurrent
+  queue algorithms.
+\newblock In \emph{Proceedings of the 15th Annual ACM Symposium on Principles
+  of Distributed Computing (PODC)}, pages 267--275. ACM, 1996.
+\newblock \doi{10.1145/248052.248106}.
+
+\bibitem[Monnier and Sperber(2020)]{monnier2020elisp}
+S.~Monnier and M.~Sperber.
+\newblock Evolution of {Emacs Lisp}.
+\newblock \emph{Proceedings of the ACM on Programming Languages}, 4\penalty0
+  (HOPL):\penalty0 1--55, 2020.
+\newblock \doi{10.1145/3386324}.
+
+\bibitem[Moon(1985)]{moon1985symbolics}
+D.~A. Moon.
+\newblock Architecture of the {Symbolics 3600}.
+\newblock \emph{ACM SIGARCH Computer Architecture News}, 13\penalty0
+  (3):\penalty0 76--83, 1985.
+\newblock \doi{10.1145/327070.327133}.
+
+\bibitem[Nightingale et~al.(2009)Nightingale, Hodson, McIlroy, Hawblitzel, and
+  Hunt]{nightingale2009helios}
+E.~B. Nightingale, O.~Hodson, R.~McIlroy, C.~Hawblitzel, and G.~Hunt.
+\newblock Helios: Heterogeneous multiprocessing with satellite kernels.
+\newblock In \emph{Proceedings of the ACM SIGOPS 22nd Symposium on Operating
+  Systems Principles (SOSP)}, pages 221--234. ACM, 2009.
+\newblock \doi{10.1145/1629575.1629597}.
+
+\bibitem[Packer et~al.(2023)Packer, Wooders, Lin, Fang, Patil, Stoica, and
+  Gonzalez]{packer2023memgpt}
+C.~Packer, S.~Wooders, K.~Lin, V.~Fang, S.~G. Patil, I.~Stoica, and J.~E.
+  Gonzalez.
+\newblock {MemGPT}: Towards {LLMs} as operating systems.
+\newblock \emph{arXiv preprint arXiv:2310.08560}, 2023.
+
+\bibitem[Pitman(2001)]{pitman2001conditions}
+K.~M. Pitman.
+\newblock Condition handling in the {Lisp} language family.
+\newblock In \emph{Advances in Exception Handling Techniques}, volume 2022 of
+  \emph{Lecture Notes in Computer Science}, pages 39--59. Springer, 2001.
+\newblock \doi{10.1007/3-540-45407-1_3}.
+
+\bibitem[Rhodes(2008)]{rhodes2008sbcl}
+C.~Rhodes.
+\newblock {SBCL}: A sanely-bootstrappable {Common Lisp}.
+\newblock In \emph{Self-Sustaining Systems}, volume 5146 of \emph{Lecture Notes
+  in Computer Science}, pages 74--86. Springer, 2008.
+\newblock \doi{10.1007/978-3-540-89275-5_5}.
+
+\bibitem[Stallman(1981)]{stallman1981emacs}
+R.~M. Stallman.
+\newblock {EMACS}: The extensible, customizable self-documenting display
+  editor.
+\newblock In \emph{Proceedings of the ACM SIGPLAN SIGOA Symposium on Text
+  Manipulation}, pages 147--156. ACM, 1981.
+\newblock \doi{10.1145/800209.806466}.
+
+\bibitem[Walker et~al.(1987)Walker, Moon, Weinreb, and
+  McMahon]{walker1987genera}
+J.~H. Walker, D.~A. Moon, D.~L. Weinreb, and M.~McMahon.
+\newblock The {Symbolics Genera} programming environment.
+\newblock \emph{IEEE Software}, 4\penalty0 (6):\penalty0 36--45, 1987.
+\newblock \doi{10.1109/MS.1987.232087}.
+
+\bibitem[Wang et~al.(2024)Wang, Chen, Yuan, Zhang, Li, Peng, and
+  Ji]{wang2024codeact}
+X.~Wang, Y.~Chen, L.~Yuan, Y.~Zhang, Y.~Li, H.~Peng, and H.~Ji.
+\newblock Executable code actions elicit better {LLM} agents.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}, pages 50208--50232, 2024.
+
+\bibitem[Welsh et~al.(2001)Welsh, Culler, and Brewer]{welsh2001seda}
+M.~Welsh, D.~Culler, and E.~Brewer.
+\newblock {SEDA}: An architecture for well-conditioned, scalable internet
+  services.
+\newblock In \emph{Proceedings of the 18th ACM Symposium on Operating Systems
+  Principles (SOSP)}, pages 230--243. ACM, 2001.
+\newblock \doi{10.1145/502034.502057}.
+
+\bibitem[Yang et~al.(2024)Yang, Jimenez, Wettig, Lieret, Yao, Narasimhan, and
+  Press]{yang2024sweagent}
+J.~Yang, C.~E. Jimenez, A.~Wettig, K.~Lieret, S.~Yao, K.~R. Narasimhan, and
+  O.~Press.
+\newblock {SWE-agent}: Agent-computer interfaces enable automated software
+  engineering.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~37, 2024.
+
+\bibitem[Yao et~al.(2023)Yao, Zhao, Yu, Du, Shafran, Narasimhan, and
+  Cao]{yao2023react}
+S.~Yao, J.~Zhao, D.~Yu, N.~Du, I.~Shafran, K.~R. Narasimhan, and Y.~Cao.
+\newblock {ReAct}: Synergizing reasoning and acting in language models.
+\newblock In \emph{Proceedings of the 11th International Conference on Learning
+  Representations (ICLR)}, 2023.
+
+\end{thebibliography}

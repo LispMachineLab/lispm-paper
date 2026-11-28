@@ -1,6 +1,5 @@
-# Build artifacts
+# Build artifacts (note: paper/main.bbl is intentionally tracked for arXiv AutoTeX)
 paper/*.aux
-paper/*.bbl
 paper/*.bcf
 paper/*.blg
 paper/*.fdb_latexmk
@@ -13,6 +12,7 @@ paper/*.toc
 paper/figures/*.aux
 paper/figures/*.log
 
-# Local compiled binaries (rebuilt via scripts)
+# Local compiled binaries & temporary arXiv verification dirs
 data/bin/
+dist/
 .DS_Store

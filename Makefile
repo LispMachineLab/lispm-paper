@@ -1,4 +1,4 @@
-# Makefile for lispm-paper
+# Makefile for lispm-paper (arXiv Preprint & Reproducible Benchmarks)
 # Enforces explicit timeouts on every command per workspace policy.
 
 TIMEOUT ?= /opt/homebrew/bin/timeout
@@ -11,13 +11,17 @@ EMACS ?= /opt/homebrew/bin/emacs
 PAPER_DIR := paper
 MAIN_TEX := main.tex
 MAIN_PDF := $(PAPER_DIR)/main.pdf
+ARXIV_TAR := dist/lispm-arxiv.tar.gz
 
-.PHONY: all pdf bench bench-sessions bench-micro bench-exec clean
+.PHONY: all pdf arxiv bench bench-sessions bench-micro bench-exec clean
 
 all: pdf
 
 pdf:
 	$(TIMEOUT) 120 $(LATEXMK) -pdf -cd -interaction=nonstopmode -halt-on-error $(PAPER_DIR)/$(MAIN_TEX)
+
+arxiv: pdf
+	$(TIMEOUT) 60 zsh scripts/package_arxiv.sh $(ARXIV_TAR)
 
 bench: bench-micro bench-sessions bench-exec
 
@@ -31,4 +35,5 @@ bench-exec:
 	$(TIMEOUT) 120 $(EMACS) -Q --batch -l scripts/bench_exec_search.el
 
 clean:
-	$(TIMEOUT) 30 $(LATEXMK) -C -cd $(PAPER_DIR)/$(MAIN_TEX)
+	$(TIMEOUT) 30 $(LATEXMK) -c -cd $(PAPER_DIR)/$(MAIN_TEX)
+	/bin/rm -rf dist

@@ -66,9 +66,9 @@ Figure~\ref{fig:ui-stall} and Table~\ref{tab:session-bench} present the results 
 \toprule
 \textbf{CSP Mechanism / Metric} & \textbf{p50} & \textbf{p95} & \textbf{p99} & \textbf{Max / Bound} \\
 \midrule
-In-memory \texttt{cancel-token} gate ($n=200$) & 27\,$\mu$s & 59\,$\mu$s & 120\,$\mu$s & 211\,$\mu$s \\
-\texttt{poll(2)} \texttt{wakeup-pipe} + \texttt{SIGTERM} ($n=50$) & 0.51\,ms & 0.58\,ms & 0.63\,ms & 0.63\,ms \\
-\texttt{credit-sink} urgent control bypass & 2.0\,$\mu$s & --- & --- & 2.0\,$\mu$s \\
+In-memory \texttt{cancel-token} gate ($n=200$) & 27\,$\mu$s & 69\,$\mu$s & 85\,$\mu$s & 100\,$\mu$s \\
+\texttt{poll(2)} \texttt{wakeup-pipe} + \texttt{SIGTERM} ($n=50$) & 0.58\,ms & 0.68\,ms & 1.12\,ms & 1.12\,ms \\
+\texttt{credit-sink} control bypass ($n=200$) & $<$1\,$\mu$s & 1.0\,$\mu$s & 1.0\,$\mu$s & 9.0\,$\mu$s \\
 \texttt{credit-sink} peak queued (16\,MiB stream) & --- & --- & --- & \textbf{4,194,304\,B} \\
 \bottomrule
 \end{tabular}%
@@ -77,12 +77,12 @@ In-memory \texttt{cancel-token} gate ($n=200$) & 27\,$\mu$s & 59\,$\mu$s & 120\,
 
 \subsection{RQ2: CSP Scheduler Scaling, Cancellation, and Backpressure}
 
-To isolate the overhead of the wire protocol and lock-free CSP coordinator, we benchmark full round-trip execution (\texttt{handle-line} wire parse $\to$ \texttt{control-mbox} $\to$ $P_{\text{scheduler}}$ admission/dispatch $\to$ worker $\to$ \texttt{credit-sink} $\to$ $P_{\text{writer}}$ wire format) across concurrency levels $C \in \{1, 4, 16, 64\}$ across 8 owners (Figure~\ref{fig:csp-scaling}). At $C=1$, end-to-end wire+CSP round-trip median latency is just \textbf{14\,$\mu$s} (52.3\,kreq/s). As concurrency rises to $C=16$ and $C=64$, sequential single-owner batching in $P_{\text{scheduler}}$ and $P_{\text{writer}}$ scales throughput to \textbf{141.7\,kreq/s} and \textbf{153.8\,kreq/s}, respectively, while keeping $C=64$ p99 latency at \textbf{566\,$\mu$s}.
+To isolate the overhead of the wire protocol and lock-free CSP coordinator, we benchmark full round-trip execution (\texttt{handle-line} wire parse $\to$ \texttt{control-mbox} $\to$ $P_{\text{scheduler}}$ admission/dispatch $\to$ worker $\to$ \texttt{credit-sink} $\to$ $P_{\text{writer}}$ wire format) across concurrency levels $C \in \{1, 4, 16, 64\}$ across 8 owners (Figure~\ref{fig:csp-scaling}). At $C=1$, end-to-end wire+CSP round-trip median latency is just \textbf{16\,$\mu$s} (47.1\,kreq/s). As concurrency rises to $C=16$ and $C=64$, sequential single-owner batching in $P_{\text{scheduler}}$ and $P_{\text{writer}}$ scales throughput to \textbf{142.4\,kreq/s} and \textbf{150.0\,kreq/s}, respectively, while keeping $C=64$ p99 latency at \textbf{628\,$\mu$s}.
 
 Table~\ref{tab:csp-micro} evaluates cancellation reactivity and backpressure:
 \begin{itemize}
-  \item \textbf{Sub-Millisecond Targeted Cancellation:} Cancelling a blocked \texttt{wait} job via \texttt{cancel-token} settles end-to-end on the wire in \textbf{27\,$\mu$s} (p50) and \textbf{120\,$\mu$s} (p99). More importantly, cancelling an active external \texttt{/bin/sh} subprocess blocked inside \texttt{poll(2)} traverses the 64-bit CAS \texttt{wakeup-pipe}, sends process-group \texttt{SIGTERM}, reaps \texttt{SIGCHLD}, and emits \texttt{(done id cancelled nil)} in \textbf{0.51\,ms} (p50) and \textbf{0.63\,ms} (p99)---eliminating the 10--50\,ms latency floor of timer-polled process loops.
-  \item \textbf{Exact Byte-Credit Bound \& Control Progress:} Streaming 16\,MiB (512 $\times$ 32\,KiB chunks) into a stalled 4\,MiB \texttt{credit-sink} halts producer threads at \textbf{exactly 4,194,304 bytes} (4.000\,MiB, zero byte overshoot), while a concurrent \texttt{credit-sink-put-control} settlement bypasses the saturated sink in \textbf{2.0\,$\mu$s}.
+  \item \textbf{Sub-Millisecond Targeted Cancellation:} Cancelling a blocked \texttt{wait} job via \texttt{cancel-token} settles end-to-end on the wire in \textbf{27\,$\mu$s} (p50) and \textbf{85\,$\mu$s} (p99). More importantly, cancelling an active external \texttt{/bin/sh} subprocess blocked inside \texttt{poll(2)} traverses the 64-bit CAS \texttt{wakeup-pipe}, sends process-group \texttt{SIGTERM}, reaps \texttt{SIGCHLD}, and emits \texttt{(done id cancelled nil)} in \textbf{0.58\,ms} (p50) and \textbf{1.12\,ms} (p99)---eliminating the 10--50\,ms latency floor of timer-polled process loops.
+  \item \textbf{Exact Byte-Credit Bound \& Control Progress:} Streaming 16\,MiB (512 $\times$ 32\,KiB chunks) into a stalled 4\,MiB \texttt{credit-sink} halts producer threads at \textbf{exactly 4,194,304 bytes} (4.000\,MiB, zero byte overshoot), while 200 concurrent \texttt{credit-sink-put-control} settlements bypass the saturated sink in \textbf{$\le$1.0\,$\mu$s} (p99; 9.0\,$\mu$s max).
 \end{itemize}
 
 \input{figures/fig_offload_workloads}
