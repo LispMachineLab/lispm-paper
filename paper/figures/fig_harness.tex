@@ -84,6 +84,6 @@
   node[pos=0.98, anchor=south east, font=\tiny\sffamily, fill=white, inner sep=1pt] {60\,Hz (16.7\,ms)};
 \end{axis}
 \end{tikzpicture}
-\caption{In-image harness evaluation (\S\ref{sec:eval-harness}): \textbf{(a)} Refactoring 40 files with $M \in \{1,5,10\}$ human write approvals via \texttt{run\_lisp} collapses 41--50 LLM round-trips and $\sim$45.5k tool-output tokens into \textbf{1 round-trip} and \textbf{255 tokens} ($178\times$ smaller) while adding only $\sim$3.7\,ms per deterministic replay pass (40 memoized reads executed once). \textbf{(b)} Incremental prefix-folded Org parsing (\texttt{lispm-transcript--folded}) keeps turn-append parsing at \textbf{3.49\,ms} ($11.3\times$ faster than cold re-parse) even at the 120k-token compaction threshold.}
+\caption{In-image harness evaluation (Section~\ref{sec:eval-harness}): \textbf{(a)} Refactoring 40 files with $M \in \{1,5,10\}$ human write approvals via \texttt{run\_lisp} collapses 41--50 LLM round-trips and $\sim$45.5k tool-output tokens into \textbf{1 round-trip} and \textbf{255 tokens} ($178\times$ smaller) while adding only $\sim$3.7\,ms per deterministic replay pass (40 memoized reads executed once). \textbf{(b)} Incremental prefix-folded Org parsing (\texttt{lispm-transcript--folded}) keeps turn-append parsing at \textbf{3.49\,ms} ($11.3\times$ faster than cold re-parse) even at the 120k-token compaction threshold.}
 \label{fig:harness}
 \end{figure*}

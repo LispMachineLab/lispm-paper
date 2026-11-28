@@ -9,7 +9,7 @@ We evaluate both layers of \textsc{LispM} across four research questions:
   \item \textbf{RQ4 (In-Image Harness Efficiency \& Context Scaling):} How many LLM round-trips and context tokens does \texttt{run\_lisp} save over sequential JSON tools, what is the runtime cost of deterministic replay continuation across $M$ human approvals, and how does incremental prefix-folded Org parsing scale up to 120k-token contexts?
 \end{itemize}
 
-\paragraph{Experimental Setup.}
+\parhead{Experimental Setup.}
 All benchmarks execute on an Apple M1 Max (10 cores, arm64, macOS) with GNU Emacs 31.1 (\texttt{-Q --batch}, default 800\,KB \texttt{gc-cons-threshold}) and SBCL 2.6.9 (\texttt{lispm-kernel} v0.9.0 compiled via \texttt{save-\allowbreak lisp-\allowbreak and-\allowbreak die}, 40.6\,MB standalone image). A $2.0\,\text{ms}$ Emacs probe timer measures main-thread scheduling lateness $\Delta t = \max(0, t_{\text{actual}} - t_{\text{scheduled}})$. Session-discovery suites run \textbf{12 independent processes} per configuration (6 \texttt{elisp-first} and 6 \texttt{kernel-first} alternating pairs to neutralize OS page-cache warmth), reporting medians, interquartile ranges (IQR, $[\text{p25}, \text{p75}]$), and absolute worst-case bounds. All benchmark scripts and anonymized JSON artifacts are included in the repository.
 
 \input{figures/fig_ui_stall}
@@ -50,7 +50,7 @@ All benchmarks execute on an Apple M1 Max (10 cores, arm64, macOS) with GNU Emac
 
 \subsection{RQ1: Session Discovery and Real-World Traces}
 
-Figure~\ref{fig:ui-stall} and Table~\ref{tab:session-bench} evaluate session discovery on both the 256-file synthetic corpus (68.6\,MB JSONL, where \texttt{lispm-kernel} reads 37.1\,MB vs.\ Elisp's 20.3\,MB to additionally compute \texttt{:turn-ended} for unended long sessions) and a real, privacy-anonymized developer workstation trace containing 203 Codex session files totaling \textbf{314.73\,MiB} of JSONL (with individual transcripts reaching \textbf{107.99\,MiB}).
+Fig.~\ref{fig:ui-stall} and Table~\ref{tab:session-bench} evaluate session discovery on both the 256-file synthetic corpus (68.6\,MB JSONL, where \texttt{lispm-kernel} reads 37.1\,MB vs.\ Elisp's 20.3\,MB to additionally compute \texttt{:turn-ended} for unended long sessions) and a real, privacy-anonymized developer workstation trace containing 203 Codex session files totaling \textbf{314.73\,MiB} of JSONL (with individual transcripts reaching \textbf{107.99\,MiB}).
 
 Across 12 alternating runs, pure Elisp stalls Emacs continuously for the entire cold scan: median max stall is \textbf{194.97\,ms} (IQR $[194.1, 196.8]$\,ms) when idle, \textbf{196.31\,ms} (IQR $[195.5, 202.2]$\,ms) alongside eight active Rust Alacritty terminals streaming $\sim$2.4\,MiB/s, and \textbf{311.92\,ms} on the real 314.7\,MiB trace (dropping 19 frames at 60\,Hz / 37 frames at 120\,Hz). Replacing v0.8's internal mutexes with v0.9's lock-free CSP channels cuts median max UI stall from 5.42\,ms to \textbf{0.48\,ms} (IQR $[0.32, 0.57]$\,ms, \textbf{405$\times$ lower} than Elisp and \textbf{11.3$\times$ lower} than v0.8) when idle, and from 6.64\,ms to \textbf{0.54\,ms} (IQR $[0.40, 0.68]$\,ms, \textbf{366$\times$ lower} than Elisp and \textbf{12.4$\times$ lower} than v0.8; 2.65\,ms worst single sample across all 12 runs) under 8-terminal load, while improving 8-terminal cold wall time by $1.18\times$ (239.51\,ms vs.\ 283.74\,ms) with \textbf{zero host Emacs GCs}. On the real 314.7\,MiB trace, \texttt{lispm-kernel} additionally resolves nested Codex subagent trees (164 total sessions) while capping max UI stall at \textbf{0.25\,ms} (\textbf{1,268$\times$ lower} than Elisp), and subsequent warm scans hit all 203 nanosecond \texttt{stat} stamps in $P_{\text{cache}}$ in 11.33\,ms (0.28\,ms max stall).
 
@@ -78,11 +78,12 @@ In-memory \texttt{cancel-token} gate ($n=200$) & 27\,$\mu$s & 69\,$\mu$s & 85\,$
 
 \subsection{RQ2: CSP Scheduler Scaling, Cancellation, and Backpressure}
 
-Figure~\ref{fig:csp-scaling} measures full wire-to-wire round-trip execution (\texttt{handle-line} parse $\to$ \texttt{control-mbox} $\to$ $P_{\text{scheduler}}$ $\to$ worker $\to$ \texttt{credit-sink} $\to$ $P_{\text{writer}}$ format) across concurrency $C \in \{1, 4, 16, 64\}$ and 8 owners. Median round-trip latency at $C=1$ is \textbf{16\,$\mu$s} (47.1\,kreq/s), scaling via single-owner batching to \textbf{142.4\,kreq/s} ($C=16$) and \textbf{150.0\,kreq/s} ($C=64$, p99 \textbf{628\,$\mu$s}).
+Fig.~\ref{fig:csp-scaling} measures full wire-to-wire round-trip execution (\texttt{handle-line} parse $\to$ \texttt{control-mbox} $\to$ $P_{\text{scheduler}}$ $\to$ worker $\to$ \texttt{credit-sink} $\to$ $P_{\text{writer}}$ format) across concurrency $C \in \{1, 4, 16, 64\}$ and 8 owners. Median round-trip latency at $C=1$ is \textbf{16\,$\mu$s} (47.1\,kreq/s), scaling via single-owner batching to \textbf{142.4\,kreq/s} ($C=16$) and \textbf{150.0\,kreq/s} ($C=64$, p99 \textbf{628\,$\mu$s}).
 
 Table~\ref{tab:csp-micro} confirms our reactivity and backpressure bounds: (1) cancelling a blocked \texttt{wait} gate settles on the wire in \textbf{27\,$\mu$s} (p50) and \textbf{85\,$\mu$s} (p99); (2) cancelling an external \texttt{/bin/sh} child blocked in \texttt{poll(2)} wakes via the 64-bit CAS \texttt{wakeup-pipe}, sends process-group \texttt{SIGTERM}, reaps \texttt{SIGCHLD}, and settles on the wire in \textbf{0.58\,ms} (p50) and \textbf{1.12\,ms} (p99); and (3) streaming 16\,MiB into a stalled 4\,MiB \texttt{credit-sink} halts producers at \textbf{exactly 4,194,304 bytes} (zero overshoot) while 200 concurrent control frames bypass the saturated sink in \textbf{$\le$1.0\,$\mu$s} (p99).
 
 \input{figures/fig_offload_workloads}
+\input{figures/fig_harness}
 
 \begin{table}[t]
 \centering
@@ -111,11 +112,9 @@ Table~\ref{tab:csp-micro} confirms our reactivity and backpressure bounds: (1) c
 
 \subsection{RQ3: Subprocess Bursts, Env Ablation, and Search}
 
-Figure~\ref{fig:offload-workloads} and Table~\ref{tab:exec-search} evaluate a 32-process \texttt{git rev-parse HEAD} burst and a repository regex search across 202 real \textsc{LispM} \texttt{.el} files (6.47\,MB, 6,231 definitions, 3 open buffers).
+Fig.~\ref{fig:offload-workloads} and Table~\ref{tab:exec-search} evaluate a 32-process \texttt{git rev-parse HEAD} burst and a repository regex search across 202 real \textsc{LispM} \texttt{.el} files (6.47\,MB, 6,231 definitions, 3 open buffers).
 
 Even Emacs's asynchronous \texttt{make-process} stalls the main thread for \textbf{69.45\,ms} (>4 frames at 60\,Hz) due to main-thread descriptor/fork setup across 32 processes. Offloading via \texttt{lispm-\allowbreak kernel-\allowbreak exec} drops steady-state p95 stall by \textbf{298$\times$} to \textbf{0.23\,ms} (wall time rises to 946\,ms because \texttt{lispm-kernel} bounds \texttt{:io} concurrency to 4 child processes to prevent fork storms). Our ablation confirms the exact source of the single 18.55\,ms max spike: serializing Emacs's full \texttt{process-environment} 32 times in an un-yielded loop triggers two GCs (16.72\,ms) under batch Emacs's 800\,KB \texttt{gc-cons-threshold}. Passing \texttt{:env nil :env-inherit t} (\emph{Inherit Env}) cuts wire allocation in half, reducing max stall to \textbf{8.65\,ms} (a single 8.71\,ms GC; $<0.3\,\text{ms}$ outside GC). On the 202-file search, hybrid \texttt{search-files} finishes faster end-to-end (68.67\,ms vs.\ 74.09\,ms) while cutting p95 stall by \textbf{211$\times$} (\textbf{0.34\,ms} vs.\ 72.12\,ms, 0.52\,ms max), returning 6,142 matches from 199 closed files and delegating the 3 open buffers (\texttt{:open t}) back to Emacs for 100\% live-buffer accuracy.
-
-\input{figures/fig_harness}
 
 \begin{table}[t]
 \centering
@@ -146,7 +145,7 @@ Seq.\ JSON Tools ($M=1 / 5 / 10$) & 41 / 45 / 50 & $\sim$45.2--45.5k tok & 40 & 
 \subsection{RQ4: In-Image Harness Overhead, Replay Continuation, and Context Scaling}
 \label{sec:eval-harness}
 
-Finally, Figure~\ref{fig:harness} and Table~\ref{tab:harness-bench} evaluate the host-side mechanisms of \S\ref{sec:harness} directly inside GNU Emacs:
+Finally, Fig.~\ref{fig:harness} and Table~\ref{tab:harness-bench} evaluate the host-side mechanisms of Section~\ref{sec:harness} directly inside GNU Emacs:
 \begin{enumerate}
   \item \textbf{Deferred Tool Schema Compression:} \textsc{LispM}'s 25-tool core session schema occupies 20.4\,KB ($\sim$5,101 tokens), compared to 35.0\,KB ($\sim$8,741 tokens) when eagerly exposing all 44 built-in and Lisp-image tools ($41.6\%$ reduction before counting external MCP catalogs such as a 26-tool GUI server at $\sim$14,000 tokens, yielding $>63\%$ total schema savings).
   \item \textbf{\texttt{run\_lisp} Token Savings \& Replay Efficiency:} On a 40-file (160\,KB) Emacs Lisp refactoring benchmark where $M \in \{1, 5, 10\}$ files match a target header under policy \texttt{((read . auto) (write . ask))}, sequential JSON tool calling requires 41--50 LLM round-trips and accumulates 180.6--181.8\,KB ($\sim$45.2--45.5k tokens) of file contents in the prompt. \texttt{run\_lisp} completes the entire workflow in \textbf{1 LLM round-trip} and \textbf{1,020 bytes ($\sim$255 tokens, $178\times$ smaller)} by filtering inside the pure Lisp loop. Crucially, across $M=10$ sequential human approval suspensions (11 total execution passes), memoized replay executes the underlying \texttt{read\_file} effect \textbf{40 times total} (never $40 \times 11 = 440$) and \texttt{edit\_file} exactly 10 times, adding only $\sim$3.7\,ms per replay pass (62.1\,ms total across all 11 passes).

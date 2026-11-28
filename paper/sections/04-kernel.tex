@@ -46,10 +46,10 @@ All request lifecycle state---active request map, per-owner request counts, owne
 \end{aligned}
 \end{equation}
 
-\paragraph{Bounded Admission and Generation Superseding.}
+\parhead{Bounded Admission and Generation Superseding.}
 $P_{\text{scheduler}}$ enforces a global cap of $N_{\max} = 256$ in-flight requests and $N_{\text{owner}} = 64$ per subsystem owner (rejecting excess submissions immediately with \texttt{(done id rejected capacity)} so callers fall back gracefully). Each UI view or subsystem tags submissions with an \texttt{:owner} ID and monotonically increasing \texttt{:generation} $g$. Submitting with $g > g_{\text{cur}}(\text{owner})$, or sending \texttt{(supersede owner $g$)}, advances $g_{\text{cur}}$; $P_{\text{scheduler}}$ immediately removes older queued requests of that owner (settling them as \texttt{cancelled}) and fires \texttt{cancel!} on running ones, while rejecting late arrivals with $g < g_{\text{cur}}$ as \texttt{stale}.
 
-\paragraph{Starvation-Free Aging Dispatch.}
+\parhead{Starvation-Free Aging Dispatch.}
 Idle workers of class $c \in \{\texttt{:cpu}, \texttt{:io}\}$ send \texttt{(:worker-ready $c$ $m_w$)} containing their private mailbox $m_w$ to \texttt{control-mbox}. $P_{\text{scheduler}}$ matches idle workers against the highest effective-priority request in $Q_c$, where priority ages linearly with wait time to prevent low-priority background scans from starving behind interactive bursts:
 \begin{equation}
   P_{\text{eff}}(r, t) = P_0(r) + \left\lfloor \frac{t - t_{\text{sub}}(r)}{\Delta_{\text{age}}} \right\rfloor, \quad \Delta_{\text{age}} = 50\,\text{ms}

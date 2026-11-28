@@ -10,15 +10,16 @@ permissions:
 
 jobs:
   paper:
-    name: Build PDF & Verify arXiv Bundle
+    name: Build IEEE PDF & Validate Artifacts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install TeX Live
+      - name: Install TeX Live (IEEEtran)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             latexmk \
+            texlive-publishers \
             texlive-plain-generic \
             texlive-bibtex-extra \
             texlive-latex-base \
@@ -39,14 +40,18 @@ jobs:
                   json.load(fh)
               print("OK:", f)
           '
-      - name: Compile Paper & Verify Standalone arXiv Bundle
+      - name: Compile IEEE Paper PDF from Scratch
         run: |
+          make clean
           rm -f paper/main.pdf
-          make arxiv
+          make pdf
+          if grep -E "LaTeX Warning: Citation .* undefined|LaTeX Warning: Reference .* undefined" paper/main.log; then
+            echo "ERROR: Undefined citations or references in IEEE build!" >&2
+            exit 1
+          fi
+          test -s paper/main.pdf
       - uses: actions/upload-artifact@v7
         with:
-          name: lispm-paper-arxiv
-          path: |
-            paper/main.pdf
-            dist/lispm-arxiv.tar.gz
+          name: lispm-paper-pdf
+          path: paper/main.pdf
           if-no-files-found: error
