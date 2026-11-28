@@ -13,12 +13,14 @@ jobs:
     name: Build PDF & Verify arXiv Bundle
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install TeX Live
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             latexmk \
+            texlive-plain-generic \
+            texlive-bibtex-extra \
             texlive-latex-base \
             texlive-latex-recommended \
             texlive-latex-extra \
@@ -38,10 +40,13 @@ jobs:
               print("OK:", f)
           '
       - name: Compile Paper & Verify Standalone arXiv Bundle
-        run: make arxiv
-      - uses: actions/upload-artifact@v4
+        run: |
+          rm -f paper/main.pdf
+          make arxiv
+      - uses: actions/upload-artifact@v7
         with:
           name: lispm-paper-arxiv
           path: |
             paper/main.pdf
             dist/lispm-arxiv.tar.gz
+          if-no-files-found: error
