@@ -5,6 +5,7 @@ session discovery benchmarks, preserving v0.8 mutex-kernel reference summaries."
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -14,13 +15,15 @@ KERNEL_ROOT = AGENTS_ROOT / "lispm-kernel"
 DATA_DIR = PAPER_ROOT / "data"
 BIN_DIR = DATA_DIR / "bin"
 KERNEL_BIN = BIN_DIR / "lispm-kernel"
+SBCL_BIN = os.environ.get("SBCL") or shutil.which("sbcl") or "/opt/homebrew/bin/sbcl"
+EMACS_BIN = os.environ.get("EMACS") or shutil.which("emacs") or "/opt/homebrew/bin/emacs"
 
 
 def build_kernel():
     BIN_DIR.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, LISPM_KERNEL_OUTPUT=str(KERNEL_BIN))
     cmd = [
-        "/opt/homebrew/bin/sbcl",
+        SBCL_BIN,
         "--non-interactive",
         "--no-sysinit",
         "--no-userinit",
@@ -70,7 +73,7 @@ def run_session_discovery_clean(terminals, out_path, repeats=12):
             LISPM_BENCH_TERMINALS=str(terminals),
             LISPM_BENCH_ORDER=order,
         )
-        cmd = ["/opt/homebrew/bin/emacs", "-Q", "--batch"]
+        cmd = [EMACS_BIN, "-Q", "--batch"]
         for p in load_path:
             cmd += ["-L", p]
         cmd += ["-l", str(KERNEL_ROOT / "bench" / "session-discovery.el")]
@@ -92,6 +95,8 @@ def run_session_discovery_clean(terminals, out_path, repeats=12):
             raise RuntimeError(f"Emacs failed ({completed.returncode}) on terminals={terminals}")
         lines = completed.stdout.splitlines()
         report = json.loads(lines[lines.index("BENCH-JSON") + 1])
+        if isinstance(report.get("environment"), dict) and "kernel_program" in report["environment"]:
+            report["environment"]["kernel_program"] = "data/bin/lispm-kernel"
         report["process_resources"] = {
             "wall_seconds": round(elapsed, 3),
             "user_cpu_seconds": round(after.ru_utime - before.ru_utime, 3),

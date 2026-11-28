@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  paper:
+    name: Build PDF & Verify arXiv Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-fonts-extra \
+            texlive-pictures \
+            texlive-science
+      - name: Validate Benchmark JSON Artifacts
+        run: |
+          python3 -c '
+          import glob, json
+          files = sorted(glob.glob("data/*.json"))
+          assert len(files) >= 7, f"Expected >= 7 JSON files, got {files}"
+          for f in files:
+              with open(f) as fh:
+                  json.load(fh)
+              print("OK:", f)
+          '
+      - name: Compile Paper & Verify Standalone arXiv Bundle
+        run: make arxiv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lispm-paper-arxiv
+          path: |
+            paper/main.pdf
+            dist/lispm-arxiv.tar.gz

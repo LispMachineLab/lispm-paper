@@ -1,16 +1,18 @@
 # Makefile for lispm-paper (arXiv Preprint & Reproducible Benchmarks)
-# Enforces explicit timeouts on every command per workspace policy.
+# Enforces explicit timeouts on every command and supports both macOS and Linux/CI.
 
-TIMEOUT ?= /opt/homebrew/bin/timeout
-LATEXMK ?= /Library/TeX/texbin/latexmk
-PDFLATEX ?= /Library/TeX/texbin/pdflatex
-PYTHON ?= /opt/homebrew/bin/python3
-SBCL ?= /opt/homebrew/bin/sbcl
-EMACS ?= /opt/homebrew/bin/emacs
+export PATH := /opt/homebrew/bin:/Library/TeX/texbin:$(PATH)
+
+TIMEOUT  ?= $(shell command -v timeout || command -v gtimeout)
+LATEXMK  ?= $(shell command -v latexmk)
+PDFLATEX ?= $(shell command -v pdflatex)
+PYTHON   ?= $(shell command -v python3)
+SBCL     ?= $(shell command -v sbcl)
+EMACS    ?= $(shell command -v emacs)
 
 PAPER_DIR := paper
-MAIN_TEX := main.tex
-MAIN_PDF := $(PAPER_DIR)/main.pdf
+MAIN_TEX  := main.tex
+MAIN_PDF  := $(PAPER_DIR)/main.pdf
 ARXIV_TAR := dist/lispm-arxiv.tar.gz
 
 .PHONY: all pdf arxiv bench bench-sessions bench-micro bench-exec bench-harness bench-real-trace clean
@@ -21,7 +23,7 @@ pdf:
 	$(TIMEOUT) 120 $(LATEXMK) -pdf -cd -interaction=nonstopmode -halt-on-error $(PAPER_DIR)/$(MAIN_TEX)
 
 arxiv: pdf
-	$(TIMEOUT) 60 zsh scripts/package_arxiv.sh $(ARXIV_TAR)
+	$(TIMEOUT) 60 bash scripts/package_arxiv.sh $(ARXIV_TAR)
 
 bench: bench-micro bench-sessions bench-exec bench-harness
 
@@ -42,4 +44,4 @@ bench-real-trace:
 
 clean:
 	$(TIMEOUT) 30 $(LATEXMK) -c -cd $(PAPER_DIR)/$(MAIN_TEX)
-	/bin/rm -rf dist
+	rm -rf dist

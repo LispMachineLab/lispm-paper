@@ -107,7 +107,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -235,7 +235,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -363,7 +363,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -491,7 +491,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -619,7 +619,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -747,7 +747,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -875,7 +875,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -1003,7 +1003,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -1131,7 +1131,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -1259,7 +1259,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -1387,7 +1387,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,
@@ -1515,7 +1515,7 @@
       "environment": {
         "emacs": "31.1",
         "system": "aarch64-apple-darwin25.6.0",
-        "kernel_program": "/Users/ryan/agents/lispm-paper/data/bin/lispm-kernel",
+        "kernel_program": "data/bin/lispm-kernel",
         "fixture_files": 256,
         "filler_lines_per_file": 128,
         "long_filler_lines_per_file": 768,

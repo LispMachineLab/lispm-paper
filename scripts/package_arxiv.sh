@@ -1,14 +1,18 @@
-#!/usr/bin/env zsh
+#!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="${0:A:h:h}"
+export PATH="/Library/TeX/texbin:/opt/homebrew/bin:${PATH}"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 OUT_TAR="${1:-dist/lispm-arxiv.tar.gz}"
 ABS_TAR="${ROOT_DIR}/${OUT_TAR}"
+PDFLATEX_BIN="${PDFLATEX:-$(command -v pdflatex)}"
 STAGE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/lispm-arxiv-stage.XXXXXX")"
 VERIFY_DIR="$(mktemp -d "${TMPDIR:-/tmp}/lispm-arxiv-verify.XXXXXX")"
 
 cleanup() {
-  /bin/rm -rf "${STAGE_DIR}" "${VERIFY_DIR}"
+  rm -rf "${STAGE_DIR}" "${VERIFY_DIR}"
 }
 trap cleanup EXIT
 
@@ -26,9 +30,9 @@ tar -C "${STAGE_DIR}" -czf "${ABS_TAR}" .
 tar -C "${VERIFY_DIR}" -xzf "${ABS_TAR}"
 (
   cd "${VERIFY_DIR}"
-  /Library/TeX/texbin/pdflatex -interaction=nonstopmode -halt-on-error main.tex >/dev/null
-  /Library/TeX/texbin/pdflatex -interaction=nonstopmode -halt-on-error main.tex >/dev/null
-  /Library/TeX/texbin/pdflatex -interaction=nonstopmode -halt-on-error main.tex >/dev/null
+  "${PDFLATEX_BIN}" -interaction=nonstopmode -halt-on-error main.tex >/dev/null
+  "${PDFLATEX_BIN}" -interaction=nonstopmode -halt-on-error main.tex >/dev/null
+  "${PDFLATEX_BIN}" -interaction=nonstopmode -halt-on-error main.tex >/dev/null
   if grep -E "LaTeX Warning: Citation .* undefined|LaTeX Warning: Reference .* undefined" main.log; then
     echo "ERROR: Undefined citations or references in standalone arXiv build!" >&2
     exit 1
