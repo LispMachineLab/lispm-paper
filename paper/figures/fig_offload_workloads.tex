@@ -1,20 +1,20 @@
-% Figure 4: Subprocess Burst (exec) and Hybrid Codebase Search (search-files) Responsiveness
+% Figure 4: Subprocess Burst (exec, including Env-Inherit Ablation) and Coherent Search
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-    width=0.95\columnwidth,
-    height=4.45cm,
-    ybar=2.5pt,
-    bar width=8pt,
+    width=0.96\columnwidth,
+    height=4.4cm,
+    ybar=2pt,
+    bar width=6.5pt,
     ymode=log,
-    ymin=0.1, ymax=1200,
+    ymin=0.1, ymax=2800,
     log origin=infty,
     ylabel={Emacs Stall Latency (ms, log)},
-    symbolic x coords={Exec Sync, Exec Async, Exec CSP, Search Elisp, Search CSP},
+    symbolic x coords={Exec Sync, Exec Async, CSP FullEnv, CSP InheritEnv, Search Elisp, Search CSP},
     xtick=data,
-    xticklabel style={font=\tiny, rotate=20, anchor=east},
-    enlarge x limits=0.14,
+    xticklabel style={font=\tiny, rotate=22, anchor=east},
+    enlarge x limits=0.11,
     ymajorgrids=true,
     grid style={dashed, gray!30},
     tick label style={font=\scriptsize},
@@ -22,29 +22,31 @@
     legend style={at={(0.5,1.18)}, anchor=south, legend columns=2, font=\tiny, draw=black!30, /tikz/every even column/.append style={column sep=6pt}},
     point meta=explicit symbolic,
     nodes near coords,
-    every node near coord/.append style={font=\tiny, rotate=55, anchor=west, inner sep=0.8pt}
+    every node near coord/.append style={font=\tiny, rotate=60, anchor=west, inner sep=0.6pt}
 ]
 % p95 UI Stall
 \addplot[fill=blue!55, draw=blue!75!black] coordinates {
-    (Exec Sync, 506.07) [506]
-    (Exec Async, 53.48) [53.5]
-    (Exec CSP, 0.36) [0.36]
-    (Search Elisp, 72.23) [72.2]
-    (Search CSP, 0.52) [0.52]
+    (Exec Sync, 515.50) [515.5]
+    (Exec Async, 69.45) [69.5]
+    (CSP FullEnv, 0.23) [0.23]
+    (CSP InheritEnv, 0.22) [0.22]
+    (Search Elisp, 72.12) [72.1]
+    (Search CSP, 0.34) [0.34]
 };
-% p99 UI Stall
+% Max UI Stall
 \addplot[fill=red!65, draw=red!80!black] coordinates {
-    (Exec Sync, 506.07) [506]
-    (Exec Async, 53.48) [53.5]
-    (Exec CSP, 0.49) [0.49]
-    (Search Elisp, 72.23) [72.2]
-    (Search CSP, 0.73) [0.73]
+    (Exec Sync, 515.50) [515.5]
+    (Exec Async, 69.45) [69.5]
+    (CSP FullEnv, 18.55) [18.6]
+    (CSP InheritEnv, 8.65) [8.65]
+    (Search Elisp, 72.12) [72.1]
+    (Search CSP, 0.52) [0.52]
 };
 \draw[dashed, thick, black!65] ({rel axis cs:0,0}|-{axis cs:Exec Sync,16.67}) -- ({rel axis cs:1,0}|-{axis cs:Search CSP,16.67})
   node[pos=0.99, anchor=south east, font=\tiny\sffamily, fill=white, inner sep=1pt] {60\,Hz (16.7\,ms)};
-\legend{Emacs p95 Stall (ms), Emacs p99 Stall (ms)}
+\legend{Emacs p95 Stall (ms), Emacs Max Stall (ms)}
 \end{axis}
 \end{tikzpicture}
-\caption{Main-thread stall latency under (left) a 32-process \texttt{git rev-parse} burst (\texttt{call-process} vs.\ Emacs async \texttt{make-process} vs.\ \texttt{lispm-kernel-exec}) and (right) regex search across 202 LispM \texttt{.el} files (6.47\,MB, 6,231 matches, 3 dirty open buffers). Offloading to \texttt{lispm-kernel} cuts p95 stall by \textbf{148$\times$} over Emacs async \texttt{make-process} and \textbf{139$\times$} over synchronous Elisp search.}
+\caption{Main-thread p95 and max stall latency under a 32-process \texttt{git} burst (comparing \texttt{call-process}, Emacs async \texttt{make-process}, \texttt{lispm-kernel-exec} with per-call \texttt{process-environment} marshaling, and environment-inheriting submission) and 202-file (6.47\,MB) coherent regex search.}
 \label{fig:offload-workloads}
 \end{figure}

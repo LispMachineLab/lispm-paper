@@ -1,0 +1,89 @@
+% Figure 5: Harness-Level Efficiency — Replay Continuation and Prefix-Folded Org Parsing
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+% Panel (a): run_lisp Replay Continuation Latency across M Approvals
+\begin{axis}[
+    name=hplot1,
+    width=0.45\textwidth,
+    height=4.2cm,
+    ybar=2.5pt,
+    bar width=11pt,
+    ymin=0, ymax=92,
+    xlabel={Approved File Writes $M$ (out of 40 Inspected Files)},
+    ylabel={Local Exec + Replay Time (ms)},
+    title={\textbf{(a) \texttt{run\_lisp} Multi-Pass Replay ($178\times$ Fewer Context Tokens)}},
+    symbolic x coords={M1, M5, M10},
+    xtick=data,
+    xticklabels={$M=1$ (2 passes), $M=5$ (6 passes), $M=10$ (11 passes)},
+    enlarge x limits=0.25,
+    ymajorgrids=true,
+    grid style={dashed, gray!30},
+    tick label style={font=\scriptsize},
+    label style={font=\footnotesize},
+    title style={font=\footnotesize, yshift=-2pt},
+    legend style={at={(0.03,0.96)}, anchor=north west, font=\tiny, draw=black!25, fill=white, inner sep=1.5pt},
+    nodes near coords,
+    every node near coord/.append style={font=\tiny, inner sep=1pt}
+]
+\addplot[fill=gray!45, draw=black!65] coordinates {
+    (M1, 32.1)
+    (M5, 35.5)
+    (M10, 49.6)
+};
+\addlegendentry{Seq.\ JSON Tools (41--50 LLM turns, 45.5k tok)}
+
+\addplot[fill=emerald!65, draw=teal!80!black] coordinates {
+    (M1, 25.1)
+    (M5, 44.1)
+    (M10, 62.1)
+};
+\addlegendentry{\texttt{run\_lisp} Replay (1 LLM turn, 255 tok)}
+\end{axis}
+
+% Panel (b): Org Transcript Parse Scaling (Cold vs Incremental Prefix-Folded)
+\begin{axis}[
+    name=hplot2,
+    at={(hplot1.east)}, anchor=west, xshift=1.4cm,
+    width=0.45\textwidth,
+    height=4.2cm,
+    ybar=2.5pt,
+    bar width=11pt,
+    ymin=0, ymax=48,
+    xlabel={Org Session Transcript Size (Tokens / Messages)},
+    ylabel={Parse Latency (ms)},
+    title={\textbf{(b) \texttt{lispm-transcript-parse} Scaling (100\% Byte-Exact)}},
+    symbolic x coords={T11k, T51k, T120k},
+    xtick=data,
+    xticklabels={11k (23 msgs), 51k (103 msgs), 120k (243 msgs)},
+    enlarge x limits=0.25,
+    ymajorgrids=true,
+    grid style={dashed, gray!30},
+    tick label style={font=\scriptsize},
+    label style={font=\footnotesize},
+    title style={font=\footnotesize, yshift=-2pt},
+    legend style={at={(0.03,0.96)}, anchor=north west, font=\tiny, draw=black!25, fill=white, inner sep=1.5pt},
+    nodes near coords,
+    every node near coord/.append style={font=\tiny, inner sep=1pt}
+]
+\addplot[fill=orange!65, draw=orange!85!black] coordinates {
+    (T11k, 3.61)
+    (T51k, 16.90)
+    (T120k, 39.63)
+};
+\addlegendentry{Cold Full Buffer Parse}
+
+\addplot[fill=blue!55, draw=blue!80!black] coordinates {
+    (T11k, 0.66)
+    (T51k, 1.65)
+    (T120k, 3.49)
+};
+\addlegendentry{Incremental Prefix-Folded Parse}
+
+\draw[dashed, thick, black!65] ({rel axis cs:0,0}|-{axis cs:T11k,16.67}) -- ({rel axis cs:1,0}|-{axis cs:T120k,16.67})
+  node[pos=0.98, anchor=south east, font=\tiny\sffamily, fill=white, inner sep=1pt] {60\,Hz (16.7\,ms)};
+\end{axis}
+\end{tikzpicture}
+\caption{In-image harness evaluation (\S\ref{sec:eval-harness}): \textbf{(a)} Refactoring 40 files with $M \in \{1,5,10\}$ human write approvals via \texttt{run\_lisp} collapses 41--50 LLM round-trips and $\sim$45.5k tool-output tokens into \textbf{1 round-trip} and \textbf{255 tokens} ($178\times$ smaller) while adding only $\sim$3.7\,ms per deterministic replay pass (40 memoized reads executed once). \textbf{(b)} Incremental prefix-folded Org parsing (\texttt{lispm-transcript--folded}) keeps turn-append parsing at \textbf{3.49\,ms} ($11.3\times$ faster than cold re-parse) even at the 120k-token compaction threshold.}
+\label{fig:harness}
+\end{figure*}

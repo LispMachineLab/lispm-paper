@@ -151,8 +151,11 @@
         ;; Benchmark A: 32 subprocess invocations (`git rev-parse HEAD`)
         ;; 1. Synchronous `call-process' (blocks Emacs main thread)
         ;; 2. Emacs async `lispm-kernel-exec-locally' (`make-process' fork in Emacs)
-        ;; 3. Offloaded `lispm-kernel-exec' (SBCL CSP sidecar `exec' job)
-        (let (sync-exec-runs local-async-runs kernel-exec-runs elisp-search-runs kernel-search-runs)
+        ;; 3. Offloaded `lispm-kernel-exec' (unbatched per-call `process-environment')
+        ;; 4. Offloaded `lispm-kernel-submit' (`exec' with turn-cached environment snapshot)
+        (let (sync-exec-runs local-async-runs kernel-exec-runs kernel-cached-env-runs elisp-search-runs kernel-search-runs
+              (cached-env (lispm-kernel-exec--environment (file-name-as-directory repo-dir)))
+              (local-cwd (directory-file-name repo-dir)))
           (dotimes (_ 4)
             (push (lp-bench--measure
                    (lambda ()
@@ -198,6 +201,27 @@
                        (unless (= remaining 0) (error "exec batch timed out"))
                        32)))
                   kernel-exec-runs)
+            (push (lp-bench--measure
+                   (lambda ()
+                     (let ((remaining 32)
+                           (deadline (+ (float-time) 30.0)))
+                       (dotimes (_ 32)
+                         (lispm-kernel-submit
+                          runtime 'exec
+                          (list :program git-bin :args '("rev-parse" "HEAD")
+                                :cwd local-cwd :env cached-env :env-inherit t)
+                          :owner 4 :generation 0
+                          :on-result (lambda (kind _val)
+                                       (when (eq kind 'success)
+                                         (cl-decf remaining))
+                                       (when (memq kind '(failed rejected timeout lost))
+                                         (error "cached-env exec failed: %S" kind)))))
+                       (while (and (> remaining 0) (< (float-time) deadline))
+                         (accept-process-output nil 0.001)
+                         (lispm-kernel-dispatch runtime))
+                       (unless (= remaining 0) (error "cached-env exec timed out"))
+                       32)))
+                  kernel-cached-env-runs)
             ;; Benchmark B: Regex search across all LispM Elisp files
             (push (lp-bench--measure
                    (lambda ()
@@ -214,7 +238,30 @@
                               (total_bytes . ,total-bytes)))
                    (exec_32_git . ((sync_call_process . ,(lp-bench--summarize-runs sync-exec-runs))
                                    (emacs_make_process . ,(lp-bench--summarize-runs local-async-runs))
-                                   (kernel_csp_exec . ,(lp-bench--summarize-runs kernel-exec-runs))))
+                                   (kernel_csp_exec . ,(lp-bench--summarize-runs kernel-exec-runs))
+                                   (kernel_csp_exec_minimal_env . ,(lp-bench--summarize-runs
+                                                                    (let (min-runs)
+                                                                      (dotimes (_ 4)
+                                                                        (push (lp-bench--measure
+                                                                               (lambda ()
+                                                                                 (let ((remaining 32)
+                                                                                       (deadline (+ (float-time) 30.0)))
+                                                                                   (dotimes (_ 32)
+                                                                                     (lispm-kernel-submit
+                                                                                      runtime 'exec
+                                                                                      (list :program git-bin :args '("rev-parse" "HEAD")
+                                                                                            :cwd local-cwd :env nil :env-inherit t)
+                                                                                      :owner 4 :generation 0
+                                                                                      :on-result (lambda (kind _val)
+                                                                                                   (when (eq kind 'success) (cl-decf remaining))
+                                                                                                   (when (memq kind '(failed rejected timeout lost))
+                                                                                                     (error "min-env exec failed: %S" kind)))))
+                                                                                   (while (and (> remaining 0) (< (float-time) deadline))
+                                                                                     (accept-process-output nil 0.001)
+                                                                                     (lispm-kernel-dispatch runtime))
+                                                                                   32)))
+                                                                              min-runs))
+                                                                      min-runs)))))
                    (search_corpus . ((elisp_sync . ,(lp-bench--summarize-runs elisp-search-runs))
                                      (kernel_parallel . ,(lp-bench--summarize-runs kernel-search-runs))
                                      (sample_kernel_result . ,(plist-get (car kernel-search-runs) :result))

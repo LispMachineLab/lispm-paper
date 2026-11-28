@@ -31,35 +31,21 @@ def build_kernel():
     subprocess.run(cmd, env=env, cwd=KERNEL_ROOT, check=True, timeout=90)
 
 
-def run_bench(terminals, out_path):
-    cmd = [
-        sys.executable,
-        str(KERNEL_ROOT / "scripts" / "bench-sessions.py"),
-        "--emacs",
-        "/opt/homebrew/bin/emacs",
-        "--repeats",
-        "4",
-        "--terminals",
-        str(terminals),
-        "--agent",
-        str(AGENTS_ROOT / "lisp_machine" / "lisp"),
-        "--ui",
-        str(AGENTS_ROOT / "lispm-ui"),
-        "--desktop",
-        str(AGENTS_ROOT / "lispm-desktop" / "lisp"),
-        "--output",
-        str(out_path),
-        "--timeout",
-        "90",
-    ]
-    # Point bench-sessions.py at our isolated build via symlink or env
-    # Wait: bench-sessions.py checks ROOT/build/lispm-kernel if present, else runs make.
-    # Let's check if we can invoke session-discovery.el directly via the exact same logic
-    # so we never touch KERNEL_ROOT/build!
-    return run_session_discovery_clean(terminals, out_path)
+def run_bench(terminals, out_path, repeats=12):
+    return run_session_discovery_clean(terminals, out_path, repeats=repeats)
 
 
-def run_session_discovery_clean(terminals, out_path, repeats=4):
+def iqr(values):
+    s = sorted(values)
+    n = len(s)
+    if n == 0:
+        return [0.0, 0.0]
+    q25 = s[max(0, (n * 1) // 4)]
+    q75 = s[min(n - 1, (n * 3) // 4)]
+    return [round(q25, 3), round(q75, 3)]
+
+
+def run_session_discovery_clean(terminals, out_path, repeats=12):
     import platform
     import resource
     import statistics
@@ -118,12 +104,14 @@ def run_session_discovery_clean(terminals, out_path, repeats=4):
         cases = [next(r for r in run["results"] if r["mode"] == mode) for run in runs]
         summary[mode] = {
             "elapsed_ms": round(statistics.median([c["elapsed_ms"] for c in cases]), 3),
+            "elapsed_iqr_ms": iqr([c["elapsed_ms"] for c in cases]),
             "elapsed_min_ms": round(min([c["elapsed_ms"] for c in cases]), 3),
             "elapsed_max_ms": round(max([c["elapsed_ms"] for c in cases]), 3),
             "p50_ms": round(statistics.median([c["probe"]["p50"] for c in cases]), 3),
             "p95_ms": round(statistics.median([c["probe"]["p95"] for c in cases]), 3),
             "p99_ms": round(statistics.median([c["probe"]["p99"] for c in cases]), 3),
             "max_ms": round(statistics.median([c["probe"]["max"] for c in cases]), 3),
+            "max_iqr_ms": iqr([c["probe"]["max"] for c in cases]),
             "worst_max_ms": round(max([c["probe"]["max"] for c in cases]), 3),
             "gcs": round(statistics.median([c["gcs"] for c in cases]), 3),
             "gc_ms": round(statistics.median([c["gc_ms"] for c in cases]), 3),
