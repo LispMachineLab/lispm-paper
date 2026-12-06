@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\caption{Cold session discovery on macOS. The eight-stream configuration pools five batches of 12 pairs. The other configurations have 12 pairs each. Times are in ms. Brackets give the interquartile range across per-run maxima. MiB denotes logical fixture size.}
+\label{tab:session}
+\centering
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Fixture and terminal streams & Reader & Wall median & Median run max [IQR] & Highest run max \\
+\midrule
+65.46 MiB, 0 streams & Elisp & 193.75 & 191.76 [190.53, 195.73] & 216.74 \\
+ & v0.10.1 sidecar & 243.60 & 0.58 [0.49, 1.11] & 1.75 \\
+\addlinespace
+65.46 MiB, 8 streams & Elisp & 205.97 & 203.99 [202.51, 207.69] & 298.23 \\
+ & v0.10.1 sidecar & 277.70 & 1.05 [0.73, 1.79] & 5.95 \\
+\addlinespace
+314.31 MiB, 0 streams & Elisp & 182.33 & 180.37 [178.03, 184.39] & 188.71 \\
+ & v0.10.1 sidecar & 346.68 & 0.58 [0.43, 0.75] & 2.13 \\
+\bottomrule
+\end{tabular}
+\end{table*}

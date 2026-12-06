@@ -1,0 +1,670 @@
+{
+  "pooled_and_controls": [
+    {
+      "source": "session-0term.json",
+      "number_of_repetitions": 12,
+      "host": {
+        "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+        "machine": "arm64",
+        "processor": "Apple M1 Max",
+        "cpus": 10,
+        "python": "3.15.0",
+        "python_machine": "arm64",
+        "python_translated": false
+      },
+      "emacs": "31.1",
+      "fixture_files": 256,
+      "fixture_bytes": 68636964,
+      "fill": 128,
+      "terminal_streams": 0,
+      "dispatch": "timer/direct",
+      "probe_interval_ms": 2.0,
+      "modes": {
+        "elisp-cold": {
+          "elapsed_ms": {
+            "median": 193.74549388885498,
+            "q1": 192.50458478927612,
+            "q3": 197.71450757980347,
+            "worst": 218.7039852142334
+          },
+          "max_probe_lateness_ms": {
+            "median": 191.7624216079712,
+            "q1": 190.52967834472656,
+            "q3": 195.73048162460327,
+            "worst": 216.74403953552246
+          },
+          "median_host_gcs": 4.0
+        },
+        "kernel-cold": {
+          "elapsed_ms": {
+            "median": 243.60108375549316,
+            "q1": 234.76827144622803,
+            "q3": 248.762309551239,
+            "worst": 278.3031463623047
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.5769472122192383,
+            "q1": 0.48992443084716797,
+            "q3": 1.1145215034484863,
+            "worst": 1.7479400634765625
+          },
+          "median_host_gcs": 0.0
+        },
+        "elisp-warm": {
+          "elapsed_ms": {
+            "median": 2.437591552734375,
+            "q1": 2.3958683013916016,
+            "q3": 2.4954676628112793,
+            "worst": 2.864837646484375
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.44653224945068354,
+            "q1": 0.40653753280639643,
+            "q3": 0.5078058242797852,
+            "worst": 0.8750896453857422
+          },
+          "median_host_gcs": 0.0
+        },
+        "kernel-warm": {
+          "elapsed_ms": {
+            "median": 4.302978515625,
+            "q1": 4.259705543518066,
+            "q3": 4.619121551513672,
+            "worst": 5.748987197875977
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.19857692718505854,
+            "q1": 0.1874308586120605,
+            "q3": 0.35104560852050776,
+            "worst": 0.42280960083007807
+          },
+          "median_host_gcs": 0.0
+        }
+      },
+      "cold_wall_difference_percent": 25.732515820594305
+    },
+    {
+      "source": "five-equal-eight-terminal-batches",
+      "number_of_repetitions": 60,
+      "host": {
+        "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+        "machine": "arm64",
+        "processor": "Apple M1 Max",
+        "cpus": 10,
+        "python": "3.15.0",
+        "python_machine": "arm64",
+        "python_translated": false
+      },
+      "emacs": "31.1",
+      "fixture_files": 256,
+      "fixture_bytes": 68636964,
+      "fill": 128,
+      "terminal_streams": 8,
+      "dispatch": "frame-clock",
+      "probe_interval_ms": 2.0,
+      "modes": {
+        "elisp-cold": {
+          "elapsed_ms": {
+            "median": 205.96802234649658,
+            "q1": 204.49000597000122,
+            "q3": 209.66923236846924,
+            "worst": 300.20689964294434
+          },
+          "max_probe_lateness_ms": {
+            "median": 203.98816871643066,
+            "q1": 202.50836420059204,
+            "q3": 207.68639850616455,
+            "worst": 298.2297878265381
+          },
+          "median_host_gcs": 4.0
+        },
+        "kernel-cold": {
+          "elapsed_ms": {
+            "median": 277.6985168457031,
+            "q1": 266.2121653556824,
+            "q3": 289.6970510482788,
+            "worst": 342.13995933532715
+          },
+          "max_probe_lateness_ms": {
+            "median": 1.049612045288086,
+            "q1": 0.7282238006591797,
+            "q3": 1.787398338317871,
+            "worst": 5.946014404296875
+          },
+          "median_host_gcs": 0.0
+        },
+        "elisp-warm": {
+          "elapsed_ms": {
+            "median": 2.411484718322754,
+            "q1": 2.3462772369384766,
+            "q3": 2.564072608947754,
+            "worst": 6.148815155029297
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.42555141448974604,
+            "q1": 0.3710131645202636,
+            "q3": 0.5878548622131348,
+            "worst": 4.206989288330078
+          },
+          "median_host_gcs": 0.0
+        },
+        "kernel-warm": {
+          "elapsed_ms": {
+            "median": 7.77745246887207,
+            "q1": 6.756842136383057,
+            "q3": 20.282864570617676,
+            "worst": 21.491050720214844
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.34341621398925776,
+            "q1": 0.26712226867675776,
+            "q3": 0.4309754371643066,
+            "worst": 1.39508056640625
+          },
+          "median_host_gcs": 0.0
+        }
+      },
+      "cold_wall_difference_percent": 34.826034489244904
+    },
+    {
+      "source": "session-large-0term.json",
+      "number_of_repetitions": 12,
+      "host": {
+        "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+        "machine": "arm64",
+        "processor": "Apple M1 Max",
+        "cpus": 10,
+        "python": "3.15.0",
+        "python_machine": "arm64",
+        "python_translated": false
+      },
+      "emacs": "31.1",
+      "fixture_files": 256,
+      "fixture_bytes": 329575460,
+      "fill": 615,
+      "terminal_streams": 0,
+      "dispatch": "timer/direct",
+      "probe_interval_ms": 2.0,
+      "modes": {
+        "elisp-cold": {
+          "elapsed_ms": {
+            "median": 182.33489990234375,
+            "q1": 180.01312017440796,
+            "q3": 186.37728691101074,
+            "worst": 190.69695472717285
+          },
+          "max_probe_lateness_ms": {
+            "median": 180.36947059631348,
+            "q1": 178.02957105636597,
+            "q3": 184.39421463012695,
+            "worst": 188.71388244628906
+          },
+          "median_host_gcs": 3.0
+        },
+        "kernel-cold": {
+          "elapsed_ms": {
+            "median": 346.6815948486328,
+            "q1": 342.7092432975769,
+            "q3": 353.44380140304565,
+            "worst": 360.3968620300293
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.5835037231445312,
+            "q1": 0.43383646011352534,
+            "q3": 0.7543306350708008,
+            "worst": 2.127979278564453
+          },
+          "median_host_gcs": 0.0
+        },
+        "elisp-warm": {
+          "elapsed_ms": {
+            "median": 2.310037612915039,
+            "q1": 2.2552013397216797,
+            "q3": 2.441704273223877,
+            "worst": 18.647193908691406
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.3270845413208007,
+            "q1": 0.2997856140136718,
+            "q3": 0.453923225402832,
+            "worst": 16.661022186279297
+          },
+          "median_host_gcs": 0.0
+        },
+        "kernel-warm": {
+          "elapsed_ms": {
+            "median": 4.294633865356445,
+            "q1": 4.207789897918701,
+            "q3": 4.351556301116943,
+            "worst": 5.520105361938477
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.2491216659545898,
+            "q1": 0.20721960067749018,
+            "q3": 0.37351655960083,
+            "worst": 0.6948451995849609
+          },
+          "median_host_gcs": 0.0
+        }
+      },
+      "cold_wall_difference_percent": 90.13452445709025
+    }
+  ],
+  "eight_stream_batches": [
+    {
+      "source": "session-8term-1.json",
+      "number_of_repetitions": 12,
+      "host": {
+        "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+        "machine": "arm64",
+        "processor": "Apple M1 Max",
+        "cpus": 10,
+        "python": "3.15.0",
+        "python_machine": "arm64",
+        "python_translated": false
+      },
+      "emacs": "31.1",
+      "fixture_files": 256,
+      "fixture_bytes": 68636964,
+      "fill": 128,
+      "terminal_streams": 8,
+      "dispatch": "frame-clock",
+      "probe_interval_ms": 2.0,
+      "modes": {
+        "elisp-cold": {
+          "elapsed_ms": {
+            "median": 209.80298519134521,
+            "q1": 206.74121379852295,
+            "q3": 215.79903364181519,
+            "worst": 300.20689964294434
+          },
+          "max_probe_lateness_ms": {
+            "median": 207.8175287246704,
+            "q1": 204.76040649414062,
+            "q3": 213.8161997795105,
+            "worst": 298.2297878265381
+          },
+          "median_host_gcs": 4.0
+        },
+        "kernel-cold": {
+          "elapsed_ms": {
+            "median": 279.86252307891846,
+            "q1": 271.0254192352295,
+            "q3": 293.16699504852295,
+            "worst": 319.23890113830566
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.9746294021606445,
+            "q1": 0.7439594268798828,
+            "q3": 2.2176246643066406,
+            "worst": 5.946014404296875
+          },
+          "median_host_gcs": 0.0
+        },
+        "elisp-warm": {
+          "elapsed_ms": {
+            "median": 2.3909807205200195,
+            "q1": 2.347707748413086,
+            "q3": 2.5577545166015625,
+            "worst": 5.254030227661133
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.40695476531982416,
+            "q1": 0.3684501647949218,
+            "q3": 0.5703310966491699,
+            "worst": 3.274057388305664
+          },
+          "median_host_gcs": 0.0
+        },
+        "kernel-warm": {
+          "elapsed_ms": {
+            "median": 13.957023620605469,
+            "q1": 7.67970085144043,
+            "q3": 20.296335220336914,
+            "worst": 21.465063095092773
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.36248970031738276,
+            "q1": 0.3044943809509277,
+            "q3": 0.40945816040039057,
+            "worst": 1.39508056640625
+          },
+          "median_host_gcs": 0.0
+        }
+      },
+      "cold_wall_difference_percent": 33.39301288953411
+    },
+    {
+      "source": "session-8term-2.json",
+      "number_of_repetitions": 12,
+      "host": {
+        "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+        "machine": "arm64",
+        "processor": "Apple M1 Max",
+        "cpus": 10,
+        "python": "3.15.0",
+        "python_machine": "arm64",
+        "python_translated": false
+      },
+      "emacs": "31.1",
+      "fixture_files": 256,
+      "fixture_bytes": 68636964,
+      "fill": 128,
+      "terminal_streams": 8,
+      "dispatch": "frame-clock",
+      "probe_interval_ms": 2.0,
+      "modes": {
+        "elisp-cold": {
+          "elapsed_ms": {
+            "median": 207.66186714172363,
+            "q1": 205.33335208892822,
+            "q3": 210.13224124908447,
+            "worst": 256.38794898986816
+          },
+          "max_probe_lateness_ms": {
+            "median": 205.677960395813,
+            "q1": 203.34944534301758,
+            "q3": 208.15018224716187,
+            "worst": 254.41298294067383
+          },
+          "median_host_gcs": 4.0
+        },
+        "kernel-cold": {
+          "elapsed_ms": {
+            "median": 279.17301654815674,
+            "q1": 271.8704342842102,
+            "q3": 303.9391040802002,
+            "worst": 328.20987701416016
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.8744935989379883,
+            "q1": 0.7099251747131348,
+            "q3": 2.0175318717956543,
+            "worst": 2.9591064453125
+          },
+          "median_host_gcs": 0.0
+        },
+        "elisp-warm": {
+          "elapsed_ms": {
+            "median": 2.4623870849609375,
+            "q1": 2.353847026824951,
+            "q3": 2.6414990425109863,
+            "worst": 6.148815155029297
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.4725198745727539,
+            "q1": 0.3661255836486816,
+            "q3": 0.6520490646362305,
+            "worst": 4.206989288330078
+          },
+          "median_host_gcs": 0.0
+        },
+        "kernel-warm": {
+          "elapsed_ms": {
+            "median": 8.798003196716309,
+            "q1": 6.9220662117004395,
+            "q3": 20.25991678237915,
+            "worst": 21.491050720214844
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.4290084838867187,
+            "q1": 0.32559442520141596,
+            "q3": 0.5606751441955566,
+            "worst": 0.9129981994628906
+          },
+          "median_host_gcs": 0.0
+        }
+      },
+      "cold_wall_difference_percent": 34.43634134216307
+    },
+    {
+      "source": "session-8term-3.json",
+      "number_of_repetitions": 12,
+      "host": {
+        "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+        "machine": "arm64",
+        "processor": "Apple M1 Max",
+        "cpus": 10,
+        "python": "3.15.0",
+        "python_machine": "arm64",
+        "python_translated": false
+      },
+      "emacs": "31.1",
+      "fixture_files": 256,
+      "fixture_bytes": 68636964,
+      "fill": 128,
+      "terminal_streams": 8,
+      "dispatch": "frame-clock",
+      "probe_interval_ms": 2.0,
+      "modes": {
+        "elisp-cold": {
+          "elapsed_ms": {
+            "median": 205.2769660949707,
+            "q1": 204.231858253479,
+            "q3": 208.6418867111206,
+            "worst": 233.36100578308105
+          },
+          "max_probe_lateness_ms": {
+            "median": 203.29413223266602,
+            "q1": 202.24926280975342,
+            "q3": 206.66066217422485,
+            "worst": 231.37721824645996
+          },
+          "median_host_gcs": 4.0
+        },
+        "kernel-cold": {
+          "elapsed_ms": {
+            "median": 275.68209171295166,
+            "q1": 265.6245827674866,
+            "q3": 287.0645523071289,
+            "worst": 342.13995933532715
+          },
+          "max_probe_lateness_ms": {
+            "median": 1.2786130905151367,
+            "q1": 0.8168559074401855,
+            "q3": 1.6658048629760742,
+            "worst": 2.499197006225586
+          },
+          "median_host_gcs": 0.0
+        },
+        "elisp-warm": {
+          "elapsed_ms": {
+            "median": 2.436995506286621,
+            "q1": 2.3109912872314453,
+            "q3": 2.556443214416504,
+            "worst": 2.5839805603027344
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.4479627609252929,
+            "q1": 0.33966112136840815,
+            "q3": 0.5692582130432129,
+            "worst": 0.5951862335205078
+          },
+          "median_host_gcs": 0.0
+        },
+        "kernel-warm": {
+          "elapsed_ms": {
+            "median": 13.423442840576172,
+            "q1": 6.890296936035156,
+            "q3": 20.35897970199585,
+            "worst": 21.418094635009766
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.3304224014282226,
+            "q1": 0.241373062133789,
+            "q3": 0.3717284202575683,
+            "worst": 0.593994140625
+          },
+          "median_host_gcs": 0.0
+        }
+      },
+      "cold_wall_difference_percent": 34.29762576742694
+    },
+    {
+      "source": "session-8term-4.json",
+      "number_of_repetitions": 12,
+      "host": {
+        "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+        "machine": "arm64",
+        "processor": "Apple M1 Max",
+        "cpus": 10,
+        "python": "3.15.0",
+        "python_machine": "arm64",
+        "python_translated": false
+      },
+      "emacs": "31.1",
+      "fixture_files": 256,
+      "fixture_bytes": 68636964,
+      "fill": 128,
+      "terminal_streams": 8,
+      "dispatch": "frame-clock",
+      "probe_interval_ms": 2.0,
+      "modes": {
+        "elisp-cold": {
+          "elapsed_ms": {
+            "median": 205.47997951507568,
+            "q1": 204.30248975753784,
+            "q3": 208.0094814300537,
+            "worst": 213.51218223571777
+          },
+          "max_probe_lateness_ms": {
+            "median": 203.49750328063965,
+            "q1": 202.31864261627197,
+            "q3": 206.0264687538147,
+            "worst": 211.5300636291504
+          },
+          "median_host_gcs": 4.0
+        },
+        "kernel-cold": {
+          "elapsed_ms": {
+            "median": 265.25747776031494,
+            "q1": 260.86270809173584,
+            "q3": 280.5737257003784,
+            "worst": 304.20494079589844
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.9560327529907227,
+            "q1": 0.6960968971252441,
+            "q3": 1.1161904335021973,
+            "worst": 3.3319931030273438
+          },
+          "median_host_gcs": 0.0
+        },
+        "elisp-warm": {
+          "elapsed_ms": {
+            "median": 2.5055408477783203,
+            "q1": 2.422332763671875,
+            "q3": 2.5797486305236816,
+            "worst": 2.6700496673583984
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.556920051574707,
+            "q1": 0.4335384368896484,
+            "q3": 0.6133060455322266,
+            "worst": 0.719879150390625
+          },
+          "median_host_gcs": 0.0
+        },
+        "kernel-warm": {
+          "elapsed_ms": {
+            "median": 6.983518600463867,
+            "q1": 6.614029407501221,
+            "q3": 20.227015018463135,
+            "worst": 21.405935287475586
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.3298263549804687,
+            "q1": 0.28053331375122065,
+            "q3": 0.3927092552185058,
+            "worst": 0.5899410247802734
+          },
+          "median_host_gcs": 0.0
+        }
+      },
+      "cold_wall_difference_percent": 29.091641135215074
+    },
+    {
+      "source": "session-8term-5.json",
+      "number_of_repetitions": 12,
+      "host": {
+        "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+        "machine": "arm64",
+        "processor": "Apple M1 Max",
+        "cpus": 10,
+        "python": "3.15.0",
+        "python_machine": "arm64",
+        "python_translated": false
+      },
+      "emacs": "31.1",
+      "fixture_files": 256,
+      "fixture_bytes": 68636964,
+      "fill": 128,
+      "terminal_streams": 8,
+      "dispatch": "frame-clock",
+      "probe_interval_ms": 2.0,
+      "modes": {
+        "elisp-cold": {
+          "elapsed_ms": {
+            "median": 204.86438274383545,
+            "q1": 203.10699939727783,
+            "q3": 205.6821584701538,
+            "worst": 212.61978149414062
+          },
+          "max_probe_lateness_ms": {
+            "median": 202.8814296722412,
+            "q1": 201.12374830245972,
+            "q3": 203.70075511932373,
+            "worst": 210.63599395751953
+          },
+          "median_host_gcs": 4.0
+        },
+        "kernel-cold": {
+          "elapsed_ms": {
+            "median": 278.2399654388428,
+            "q1": 274.20681715011597,
+            "q3": 287.3329520225525,
+            "worst": 318.44496726989746
+          },
+          "max_probe_lateness_ms": {
+            "median": 1.1870603561401367,
+            "q1": 0.7724504470825195,
+            "q3": 1.5777688026428223,
+            "worst": 2.5049190521240234
+          },
+          "median_host_gcs": 0.0
+        },
+        "elisp-warm": {
+          "elapsed_ms": {
+            "median": 2.3844242095947266,
+            "q1": 2.342343330383301,
+            "q3": 2.438187599182129,
+            "worst": 2.624034881591797
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.3964643478393554,
+            "q1": 0.3705363273620605,
+            "q3": 0.44778394699096674,
+            "worst": 0.6361942291259766
+          },
+          "median_host_gcs": 0.0
+        },
+        "kernel-warm": {
+          "elapsed_ms": {
+            "median": 7.293939590454102,
+            "q1": 5.941808223724365,
+            "q3": 11.29305362701416,
+            "worst": 21.378040313720703
+          },
+          "max_probe_lateness_ms": {
+            "median": 0.34794616699218744,
+            "q1": 0.2332072257995605,
+            "q3": 0.4412274360656738,
+            "worst": 1.0159950256347656
+          },
+          "median_host_gcs": 0.0
+        }
+      },
+      "cold_wall_difference_percent": 35.81666159449342
+    }
+  ]
+}

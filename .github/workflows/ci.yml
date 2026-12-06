@@ -10,11 +10,11 @@ permissions:
 
 jobs:
   paper:
-    name: Build IEEE PDF & Validate Artifacts
+    name: Build ACM SIG PDF & Validate Artifacts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install TeX Live (IEEEtran)
+      - name: Install TeX Live (acmart)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -29,24 +29,15 @@ jobs:
             texlive-fonts-extra \
             texlive-pictures \
             texlive-science
-      - name: Validate Benchmark JSON Artifacts
-        run: |
-          python3 -c '
-          import glob, json
-          files = sorted(glob.glob("data/*.json"))
-          assert len(files) >= 7, f"Expected >= 7 JSON files, got {files}"
-          for f in files:
-              with open(f) as fh:
-                  json.load(fh)
-              print("OK:", f)
-          '
-      - name: Compile IEEE Paper PDF from Scratch
+      - name: Verify Artifacts and Regenerate Tables
+        run: make verify
+      - name: Compile ACM SIG Paper PDF from Scratch
         run: |
           make clean
           rm -f paper/main.pdf
           make pdf
           if grep -E "LaTeX Warning: Citation .* undefined|LaTeX Warning: Reference .* undefined" paper/main.log; then
-            echo "ERROR: Undefined citations or references in IEEE build!" >&2
+            echo "ERROR: Undefined citations or references in the ACM SIG build!" >&2
             exit 1
           fi
           test -s paper/main.pdf

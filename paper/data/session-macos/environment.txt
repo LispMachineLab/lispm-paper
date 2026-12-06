@@ -1,0 +1,11 @@
+Formal session: 2026-12-06, UTC start and finish in timing.log
+MacOS: 27.0.1
+Arch: arm64
+CPU: Apple M1 Max
+Memory bytes: 68719476736
+GNU Emacs 31.1
+SBCL 2.6.9
+Python 3.15.0
+e3a315c21601601577e14eb9ce0bc57ad1e8f44c9ae41a62fbdff0d34e032023  build/lispm-kernel
+07a62b3557d4008a08cf07b2ce278cda677f722b94fa85987fda856f72f0137e  scripts/bench-sessions.py
+413bf0e7c0dacfc99ca505e26078c3ad928959d0aad4deb9aa0ed2e87940a52e  bench/session-discovery.el

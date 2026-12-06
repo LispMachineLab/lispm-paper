@@ -1,0 +1,6 @@
+Backend: native LispM Desktop terminal module; load/readiness verified in fresh Emacs batch process.
+Module source version: 96cf7cdfe25df0e7
+Compressed/uncompressed convention: the Desktop prebuilt pin is the SHA-256 of the distributed dylib, as verified by its official downloader.
+Target: aarch64-apple-darwin
+Verified pinned SHA-256: ee5087d5247083da1c428fc25234c5ef43ada3d7ea0ed230340f6853ffe1676c
+The 8-terminal batch uses the pinned module; the 0-terminal batches do not need it.

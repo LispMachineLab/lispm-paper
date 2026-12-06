@@ -1,100 +1,107 @@
-\documentclass[conference]{IEEEtran}
-\IEEEoverridecommandlockouts
-
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{cite}
-\usepackage{amsmath,amssymb,amsfonts}
-\usepackage[scaled=0.88]{inconsolata}
-\usepackage{microtype}
-\usepackage{xcolor}
+\documentclass[sigconf,review,nonacm]{acmart}
 \usepackage{booktabs}
-\usepackage{multirow}
-\usepackage{listings}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.14}
-\usepackage{url}
-\usepackage[colorlinks=true,
-            linkcolor={blue!55!black},
-            citecolor={teal!60!black},
-            urlcolor={blue!65!black},
-            pdfauthor={Ryan Kung},
-            pdftitle={LispM: A Live-Image AI Agent Runtime with a Lock-Free CSP Sidecar Kernel}]{hyperref}
-
-% Allow clean line wraps in narrow dual-column paragraphs with code identifiers
 \setlength{\emergencystretch}{1.5em}
-\newcommand{\code}[1]{\texttt{\frenchspacing #1}}
-\newcommand{\parhead}[1]{\smallskip\noindent\textbf{#1}\ }
+\usetikzlibrary{positioning,arrows.meta}
+\title{Offloading Session Discovery from the Emacs Lisp Thread}
+\subtitle{The LispM Common Lisp Sidecar}
+\author{Ryan Kung}
+\affiliation{\institution{LispMachineLab}\city{}\country{}}
+\email{ryankungs@gmail.com}
 
-\definecolor{emerald}{RGB}{16,140,110}
-\definecolor{codebg}{RGB}{248,249,251}
-\definecolor{codeframe}{RGB}{215,220,228}
-\definecolor{codekw}{RGB}{25,84,166}
-\definecolor{codecmt}{RGB}{105,115,125}
-\definecolor{codestr}{RGB}{163,21,21}
-
-\lstdefinelanguage{LispWire}{
-  morekeywords={submit,cancel,supersede,stats,ping,pong,hello,chunk,done,
-                lispm-deftool,lispm-defrole,lispm-defagent,run_lisp,
-                read_file,edit_file,define-job,mbox-send,mbox-recv},
-  sensitive=true,
-  morecomment=[l]{;},
-  morestring=[b]"
-}
-
-\lstset{
-  language=LispWire,
-  basicstyle=\ttfamily\scriptsize,
-  backgroundcolor=\color{codebg},
-  frame=single,
-  rulecolor=\color{codeframe},
-  framesep=3pt,
-  xleftmargin=4pt,
-  xrightmargin=4pt,
-  keywordstyle=\color{codekw}\bfseries,
-  commentstyle=\color{codecmt}\itshape,
-  stringstyle=\color{codestr},
-  showstringspaces=false,
-  breaklines=true,
-  columns=fullflexible,
-  keepspaces=true,
-  aboveskip=5pt,
-  belowskip=5pt
-}
-
-\title{LispM: A Live-Image AI Agent Runtime with a\\Lock-Free CSP Sidecar Kernel}
-
-\author{\IEEEauthorblockN{Ryan Kung}
-\IEEEauthorblockA{\textit{LispMachineLab}\\
-ryankungs@gmail.com}}
-
+\begin{CCSXML}
+<ccs2012>
+ <concept>
+  <concept_id>10011007.10011006.10011041.10011048</concept_id>
+  <concept_desc>Software and its engineering~Runtime environments</concept_desc>
+  <concept_significance>500</concept_significance>
+ </concept>
+ <concept>
+  <concept_id>10011007.10010940.10011003.10011002</concept_id>
+  <concept_desc>Software and its engineering~Software performance</concept_desc>
+  <concept_significance>300</concept_significance>
+ </concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Software and its engineering~Runtime environments}
+\ccsdesc[300]{Software and its engineering~Software performance}
+\keywords{Emacs Lisp, Common Lisp, editor responsiveness, message passing}
+\settopmatter{printacmref=false}
+\input{measurement-values.tex}
 \begin{document}
-
-\maketitle
-\thispagestyle{plain}
-\pagestyle{plain}
-
 \begin{abstract}
-Modern AI coding and desktop agent harnesses execute outside the user's interactive software environment, communicating with editors and applications via file-system side effects, sprawling Model Context Protocol (MCP) schemas, or brittle pixel-scraping interfaces. Inverting this architecture---hosting agents directly as first-class objects inside a self-documenting \emph{live runtime image} (in the Lisp Machine and Smalltalk tradition, realized atop GNU Emacs)---unifies the editor's unsaved buffers, undo trees, and introspection primitives with the agent runtime, collapsing dozens of ad-hoc tool wrappers into live image evaluation. However, hosting concurrent agents inside a 40-year-old single-threaded, stop-the-world garbage-collected Lisp image exposes a severe responsiveness ceiling: scanning multi-megabyte agent transcripts, searching repositories, negotiating TLS, or spawning subprocess bursts stalls the host event loop for hundreds of milliseconds.
-
-We present \textsc{LispM}, an in-image agent runtime that resolves this tension through a \emph{dual-Lisp split-kernel architecture}. Stateful workspace semantics---editable Org-mode context buffers, dirty-buffer coherence, policy-mediated Lisp actions (\texttt{run\_lisp}), out-of-tree Git turn journals, and condition/restart recovery---remain inside GNU Emacs's single-threaded image. Latency-critical parallel workloads are offloaded over a zero-eval S-expression wire protocol to \texttt{lispm-\allowbreak kernel}, a crash-isolated Steel Bank Common Lisp (SBCL) sidecar process coordinated exclusively via \emph{lock-free Communicating Sequential Processes (CSP)} without a single domain mutex. Inside \texttt{lispm-kernel}, a single-owner sequential scheduler, broadcast cancellation gates, a 4\,MiB byte-credit backpressure sink with wait-free control bypass, and an async-signal-safe CAS wakeup pipe drive parallel worker pools while Emacs ingests results in 3\,ms frame-clock slices that yield immediately to keystrokes. Across 12-run benchmarks over 256 session transcripts (68.6\,MB) alongside eight active streaming terminals, \textsc{LispM} cuts median worst-case UI stall from 196.31\,ms in pure Emacs Lisp (and 6.64\,ms in an earlier mutex sidecar) to \textbf{0.54\,ms} (\textbf{366$\times$ lower}; \textbf{0.25\,ms} max stall across a real 314.7\,MiB developer trace, \textbf{1,268$\times$ lower}) with zero host garbage collections, while \texttt{run\_lisp} replay continuations reduce multi-file refactoring prompt payloads by \textbf{178$\times$} and prefix-folded Org parsing scales to 120k-token contexts in \textbf{3.49\,ms}.
+LispM keeps its agent interface and editable buffers in Emacs. Parsing session logs on the Emacs Lisp thread can delay other editor callbacks. We moved session discovery and other background jobs to a Steel Bank Common Lisp (SBCL) process. Emacs retains buffer ownership and applies the results. \input{results-abstract.tex}
 \end{abstract}
+\maketitle
 
-\begin{IEEEkeywords}
-AI Agent Runtime, Live Lisp Image, Communicating Sequential Processes (CSP), Lock-Free Concurrency, Split-Kernel Architecture, GNU Emacs, Common Lisp
-\end{IEEEkeywords}
+\section{Introduction}
+LispM's session picker lists existing coding-agent conversations. To open the picker, the editor needs a short record for each session: its identity, location, and enough metadata to display it. Those records come from JSON Lines transcripts, some large enough that a synchronous scan delays other Emacs callbacks. The amount of work required to display the final list is much smaller than the amount required to find it.
 
-\input{sections/01-intro}
-\input{sections/02-background}
-\input{sections/03-harness}
-\input{sections/04-kernel}
-\input{sections/05-subsystems}
-\input{sections/06-eval}
-\input{sections/07-discussion-related}
+An external agent can reach unsaved text and undo history through an editor bridge. LispM leaves editing and display in Emacs and moves the scan to a helper. Emacs submits a request over a pipe and receives the session records in return. The helper process uses SBCL and handles additional file and subprocess jobs through the same interface. No change to the Emacs C core is required.
 
-\bibliographystyle{IEEEtran}
+We describe the messages sent between the two processes. Then we measure how long a scan takes and how much it delays a timer on the Emacs thread. We also examine the mailbox change between two kernel releases in an in-process benchmark. This second measurement does not include Emacs or a pipe.
+
+\section{Host and sidecar}
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+ nodebox/.style={draw,rounded corners,align=center,text width=43mm,minimum height=12mm,inner sep=4pt,font=\small},
+ wire/.style={nodebox,text width=40mm},
+ link/.style={Latex-Latex,thick}]
+ \node[nodebox,fill=blue!7] (host) {\textbf{Emacs}\\Buffers, sessions, callbacks};
+ \node[wire,fill=gray!9,right=8mm of host] (wire) {\textbf{S-expressions}\\Requests and results};
+ \node[nodebox,fill=orange!10,right=8mm of wire] (kernel) {\textbf{SBCL sidecar}\\Scheduler, workers, results};
+ \draw[link] (host) -- (wire);
+ \draw[link] (wire) -- (kernel);
+\end{tikzpicture}
+\caption{Emacs sends data to the helper process and applies the results on its own Lisp thread.}
+\Description{Three boxes show Emacs and an SBCL sidecar connected by bidirectional S-expression messages.}
+\label{fig:ownership}
+\end{figure*}
+
+\subsection{Editor-owned state}
+A conversation can be edited in an Org buffer with ordinary Emacs commands. To change another buffer, an agent goes through the editor's own operations and permissions. A repository search illustrates the boundary: SBCL can read the saved files, while Emacs handles a file with newer text in an open buffer. The kernel can return an open-buffer marker with the disk results and leave that search to Emacs. We do not measure the correctness or execution time of the combined search here.
+
+\subsection{Messages and callbacks}
+The endpoints exchange line-delimited S-expressions on standard streams (Figure~\ref{fig:ownership}). Each request names an operation and supplies an identifier and its arguments; SBCL decodes the message as data and dispatches a registered operation. For a scan, the sidecar can send \texttt{chunk} records before the final \texttt{done} response. The helper is a separate process, but the protocol is not a sandbox: the host still needs to authorize operations such as starting a subprocess.
+
+The Emacs process filter queues incoming lines. The dispatcher handles callbacks in slices with a nominal 3~ms budget and yields between callbacks if input is pending. It cannot interrupt a callback already running. A slow callback or a burst of message parsing can therefore still delay the main thread, even though the sidecar's own garbage collection runs outside Emacs.
+
+\subsection{Index and request lifecycle}
+A scan reads the start of each transcript for its session identity and first prompt. It checks the end for the last turn's state; when those windows are insufficient, it reads a larger region~\cite{lispmarchitecture0101}. Workers can reuse records when a file's identity and timestamps match the cache entry. In normal use Emacs shows the previous results, if present, and requests a refresh in the background. The benchmark waits for the scan, so its wall time is not the time to open the picker.
+
+One scheduler owns the request table and assigns work to CPU or I/O workers. Requests carry an owner and a generation. When a new refresh advances the generation, obsolete queued work can be cancelled; running work receives a cancellation signal. Cancellation cannot undo an external effect that has already happened.
+
+A data producer reserves space in the outgoing queue before sending a chunk. Control messages can bypass the data-credit wait. The usual budget is 4~MiB, with an oversized-chunk exception when the queue is empty. Control messages and operating-system buffers are outside that accounting. The setting bounds ordinary credited data under the stated rules; it is not a limit on process memory or a guarantee about delivery latency.
+
+\subsection{Mailboxes in v0.10.1}
+In v0.10.0, the mailbox wrapper called SBCL's mailbox send operation. In SBCL 2.6.9 this operation signals a semaphore whose implementation uses a mutex~\cite{sbclmailbox269,sbclthreads269}. Version 0.10.1 uses an SBCL CAS FIFO directly~\cite{lispmkernel0101}. The sender publishes the queue entry before marking any registered waiter. A receiver registers a private latch and checks the queue again before comparing the latch and parking. The check covers arrivals before registration; the marked latch covers arrivals between the recheck and the park.
+
+Builds with native wait and wake calls use them; builds without those calls retry the receive with a 1--10~ms sleep backoff. The send path no longer calls the mailbox semaphore. SBCL gates remain in cancellation and batch completion, and a send can wake several waiters. We do not claim that the kernel as a whole is lock-free.
+
+\section{Evaluation}
+\label{sec:evaluation}
+\input{results-session.tex}
+\input{results-mailbox.tex}
+
+\section{Limits of the measurements}
+The session corpus is generated and its IDs can be checked against the fixture. Agreement on IDs does not establish agreement on every metadata field. The direct Elisp comparison is useful for a picker that currently scans synchronously; a cooperative scanner that yields between files would be a stronger editor-side baseline. Timer gaps in batch Emacs measure when the Lisp thread services callbacks. They do not measure typing, redisplay, or input-to-photon latency. The new runs use no private workstation transcripts. The earlier private-trace aggregate did not establish exact ID agreement and is not part of this evaluation~\cite{lispmartifact}.
+
+The mailbox experiment compares released implementations on one Linux runtime. Its timings include queueing, thread scheduling, and the wait and wake code exercised in each workload. It cannot isolate the cost of a single mutex acquisition, measure pipe response, or characterize Intel macOS fallback delay. The artifact records the tag, commit, harness, runtime versions, and individual trials for each experiment.
+
+\section{Related work}
+Emacs and Symbolics Genera provide a common setting for editing, execution, and inspection~\cite{stallman1981emacs,monnier2020elisp,walker1987genera}. LispM uses that model at the editor boundary: buffers and editor commands stay in Emacs even when the scan runs in a separate Common Lisp process. The scheduler draws on the message-passing model of CSP~\cite{hoare1978csp}; explicit queues and flow control also appear in staged event-driven systems such as SEDA~\cite{welsh2001seda}. Here the scheduling constraint comes from an existing editor thread, rather than a server request pipeline.
+
+\section{Conclusion}
+\input{results-conclusion.tex}
+
+% Author: confirm and replace this funding line, and fill in the affiliation city/country before submitting.
+\section*{Funding disclosure}
+\textit{Author to confirm funding and support before submission.}
+
+\section*{AI assistance disclosure}
+OpenAI ChatGPT assisted with editing the manuscript, redrawing the architecture figure, preparing and running benchmark scripts, and checking the reported data against their recorded output. The numerical results are from instrumented runs, and the artifact includes individual trial records.
+
+\bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
-
 \end{document}

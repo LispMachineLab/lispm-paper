@@ -1,0 +1,8 @@
+\subsection{Mailbox changes on Linux}
+We also ran both released kernels in the same Linux environment: x86\_64 on an AMD EPYC 9V74 host, with six logical CPUs available and SBCL 2.5.2. The v0.10.1 build selected native futex wakeups. In each of twelve pairs, one fresh process per version ran both workloads after the same warm-up (2,500 exchanges and 8,000 messages per fan-in sender); the version order alternated between pairs. The harness used the Linux monotonic clock. No client or sidecar pipe was involved.
+
+In ping-pong, one initiator waits for each of 12,000 replies before issuing the next integer. In fan-in, four simultaneous senders each enqueue 50,000 integers and one receiver drains the mailbox. The receiver checks each producer's sequence and the final count; ping-pong checks each echo. Both workloads passed these checks in all runs.
+
+\input{table-mailbox.tex}
+
+Across pairs the median fan-in wall-time change was $-\FanPairedPct{}\%$, although the new release was \FanWorstPct{}\% slower in one pair. Ping-pong wall time changed by a median of $+\PingPairedPct{}\%$ across pairs. The interquartile ranges for the per-run p99 round-trip times also overlap. The fan-in result applies to this Linux workload; it does not imply shorter individual round trips or faster communication between Emacs and SBCL.

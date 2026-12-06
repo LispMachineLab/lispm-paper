@@ -1,4 +1,4 @@
-# Makefile for lispm-paper (IEEE Conference Format & Reproducible Benchmarks)
+# Makefile for lispm-paper (ACM SIG Manuscript & Reproducible Benchmarks)
 # Enforces explicit timeouts on every command and supports both macOS and Linux/CI.
 
 export PATH := /opt/homebrew/bin:/Library/TeX/texbin:$(PATH)
@@ -6,6 +6,7 @@ export PATH := /opt/homebrew/bin:/Library/TeX/texbin:$(PATH)
 TIMEOUT  ?= $(shell command -v timeout || command -v gtimeout)
 LATEXMK  ?= $(shell command -v latexmk)
 PYTHON   ?= $(shell command -v python3)
+SHA256_CHECK ?= $(shell if command -v sha256sum >/dev/null 2>&1; then echo sha256sum; else echo "shasum -a 256"; fi)
 SBCL     ?= $(shell command -v sbcl)
 EMACS    ?= $(shell command -v emacs)
 
@@ -13,12 +14,17 @@ PAPER_DIR := paper
 MAIN_TEX  := main.tex
 MAIN_PDF  := $(PAPER_DIR)/main.pdf
 
-.PHONY: all pdf bench bench-sessions bench-micro bench-exec bench-harness bench-real-trace clean
+.PHONY: all pdf verify bench bench-sessions bench-micro bench-exec bench-harness bench-real-trace clean
 
 all: pdf
 
 pdf:
 	$(TIMEOUT) 120 $(LATEXMK) -pdf -cd -interaction=nonstopmode -halt-on-error $(PAPER_DIR)/$(MAIN_TEX)
+
+verify:
+	cd $(PAPER_DIR) && $(SHA256_CHECK) -c SHA256SUMS
+	cd $(PAPER_DIR) && $(TIMEOUT) 30 $(PYTHON) generate_tables.py
+	cd $(PAPER_DIR) && $(SHA256_CHECK) -c SHA256SUMS
 
 bench: bench-micro bench-sessions bench-exec bench-harness
 

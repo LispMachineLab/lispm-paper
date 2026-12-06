@@ -1,0 +1,1669 @@
+{
+  "generated_at": "2026-12-06T16:33:02+0800",
+  "repeats": 12,
+  "host": {
+    "system": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "processor": "Apple M1 Max",
+    "cpus": 10,
+    "python": "3.15.0",
+    "python_machine": "arm64",
+    "python_translated": false
+  },
+  "orders": [
+    "elisp-first",
+    "kernel-first",
+    "elisp-first",
+    "kernel-first",
+    "elisp-first",
+    "kernel-first",
+    "elisp-first",
+    "kernel-first",
+    "elisp-first",
+    "kernel-first",
+    "elisp-first",
+    "kernel-first"
+  ],
+  "environment": {
+    "emacs": "31.1",
+    "system": "aarch64-apple-darwin25.6.0",
+    "kernel_program": "<checkout>/build/lispm-kernel",
+    "fixture_files": 256,
+    "filler_lines_per_file": 128,
+    "long_filler_lines_per_file": 768,
+    "files_ending_a_turn": 128,
+    "fixture_bytes": 68636964,
+    "terminals": 8,
+    "visible_terminals": 1,
+    "order": "elisp-first",
+    "scheduler": "frame-clock",
+    "slice_seconds": 0.003,
+    "probe_interval_ms": 2.0,
+    "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+    "kernel_stats_before": {
+      "requests": 0,
+      "queued": 0,
+      "accepted": 0,
+      "rejected": 0,
+      "success": 0,
+      "failed": 0,
+      "cancelled": 0,
+      "peak-queued": 0,
+      "outbox-peak": 0,
+      "heap": 41942240,
+      "gc-milliseconds": 0,
+      "uptime-milliseconds": 236
+    },
+    "kernel_stats_after": {
+      "requests": 0,
+      "queued": 0,
+      "accepted": 1,
+      "rejected": 0,
+      "success": 1,
+      "failed": 0,
+      "cancelled": 0,
+      "peak-queued": 1,
+      "outbox-peak": 37200,
+      "heap": 61370416,
+      "gc-milliseconds": 103,
+      "uptime-milliseconds": 531
+    }
+  },
+  "summary": {
+    "elisp-cold": {
+      "elapsed_ms": 209.803,
+      "p50_ms": 0.234,
+      "p95_ms": 207.818,
+      "p99_ms": 207.818,
+      "max_ms": 207.818,
+      "gcs": 4.0,
+      "gc_ms": 68.429,
+      "rows": 256
+    },
+    "kernel-cold": {
+      "elapsed_ms": 279.863,
+      "p50_ms": 0.0,
+      "p95_ms": 0.375,
+      "p99_ms": 0.794,
+      "max_ms": 0.975,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    },
+    "elisp-warm": {
+      "elapsed_ms": 2.391,
+      "p50_ms": 0.034,
+      "p95_ms": 0.407,
+      "p99_ms": 0.407,
+      "max_ms": 0.407,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    },
+    "kernel-warm": {
+      "elapsed_ms": 13.957,
+      "p50_ms": 0.047,
+      "p95_ms": 0.362,
+      "p99_ms": 0.362,
+      "max_ms": 0.362,
+      "gcs": 0.0,
+      "gc_ms": 0.0,
+      "rows": 256
+    }
+  },
+  "comparison": {
+    "cold_kernel_over_elisp": 0.75,
+    "warm_kernel_over_elisp": 0.17,
+    "note": "ratios above 1 mean the kernel finished in less time"
+  },
+  "runs": [
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "elisp-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 236
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 61370416,
+          "gc-milliseconds": 103,
+          "uptime-milliseconds": 531
+        }
+      },
+      "results": [
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 208.57882499694824,
+          "probe": {
+            "samples": 6,
+            "p50": 0.05802917480468746,
+            "p95": 206.59408378601074,
+            "p99": 206.59408378601074,
+            "max": 206.59408378601074
+          },
+          "gcs": 4,
+          "gc_ms": 69.158,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 277.56285667419434,
+          "probe": {
+            "samples": 143,
+            "p50": 0,
+            "p95": 0.31599807739257807,
+            "p99": 0.4378299713134765,
+            "max": 0.7801990509033203
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.3679733276367188,
+          "probe": {
+            "samples": 5,
+            "p50": 0.06303596496582027,
+            "p95": 0.3798942565917968,
+            "p99": 0.3798942565917968,
+            "max": 0.3798942565917968
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 20.280838012695312,
+          "probe": {
+            "samples": 14,
+            "p50": 0,
+            "p95": 0.3989677429199218,
+            "p99": 0.3989677429199218,
+            "max": 0.3989677429199218
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.725,
+        "user_cpu_seconds": 2.003,
+        "system_cpu_seconds": 0.801,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "kernel-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 19
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 53171376,
+          "gc-milliseconds": 106,
+          "uptime-milliseconds": 335
+        }
+      },
+      "results": [
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 290.30895233154297,
+          "probe": {
+            "samples": 149,
+            "p50": 0,
+            "p95": 0.36701965332031244,
+            "p99": 0.819061279296875,
+            "max": 5.946014404296875
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 212.8129005432129,
+          "probe": {
+            "samples": 6,
+            "p50": 0.0010471343994140209,
+            "p95": 210.83197402954102,
+            "p99": 210.83197402954102,
+            "max": 210.83197402954102
+          },
+          "gcs": 4,
+          "gc_ms": 68.158,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 7.402896881103516,
+          "probe": {
+            "samples": 8,
+            "p50": 0.05802917480468746,
+            "p95": 0.3858547210693359,
+            "p99": 0.3858547210693359,
+            "max": 0.3858547210693359
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.274036407470703,
+          "probe": {
+            "samples": 5,
+            "p50": 0.187967300415039,
+            "p95": 0.3260116577148437,
+            "p99": 0.3260116577148437,
+            "max": 0.3260116577148437
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.769,
+        "user_cpu_seconds": 2.033,
+        "system_cpu_seconds": 0.824,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "elisp-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 233
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 48170016,
+          "gc-milliseconds": 105,
+          "uptime-milliseconds": 542
+        }
+      },
+      "results": [
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 204.89883422851562,
+          "probe": {
+            "samples": 6,
+            "p50": 0.22277641296386713,
+            "p95": 202.91409301757812,
+            "p99": 202.91409301757812,
+            "max": 202.91409301757812
+          },
+          "gcs": 4,
+          "gc_ms": 67.91300000000001,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 291.69297218322754,
+          "probe": {
+            "samples": 150,
+            "p50": 0,
+            "p95": 0.41279602050781244,
+            "p99": 1.0660629272460938,
+            "max": 1.4339427947998047
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.3169517517089844,
+          "probe": {
+            "samples": 5,
+            "p50": 0,
+            "p95": 0.3341178894042968,
+            "p99": 0.3341178894042968,
+            "max": 0.3341178894042968
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 21.465063095092773,
+          "probe": {
+            "samples": 15,
+            "p50": 0.04992294311523433,
+            "p95": 0.40898132324218744,
+            "p99": 0.40898132324218744,
+            "max": 0.40898132324218744
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.786,
+        "user_cpu_seconds": 2.017,
+        "system_cpu_seconds": 0.813,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "kernel-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 17
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 58851152,
+          "gc-milliseconds": 101,
+          "uptime-milliseconds": 322
+        }
+      },
+      "results": [
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 278.3069610595703,
+          "probe": {
+            "samples": 143,
+            "p50": 0,
+            "p95": 0.3400783538818359,
+            "p99": 0.7680397033691406,
+            "max": 0.8731822967529297
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 205.47914505004883,
+          "probe": {
+            "samples": 6,
+            "p50": 0.007007598876953083,
+            "p95": 203.49583435058594,
+            "p99": 203.49583435058594,
+            "max": 203.49583435058594
+          },
+          "gcs": 4,
+          "gc_ms": 67.289,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 7.793903350830078,
+          "probe": {
+            "samples": 8,
+            "p50": 0.06899642944335933,
+            "p95": 0.41088867187499994,
+            "p99": 0.41088867187499994,
+            "max": 0.41088867187499994
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.357959747314453,
+          "probe": {
+            "samples": 6,
+            "p50": 0.10094451904296871,
+            "p95": 0.4409294128417968,
+            "p99": 0.4409294128417968,
+            "max": 0.4409294128417968
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.74,
+        "user_cpu_seconds": 2.007,
+        "system_cpu_seconds": 0.796,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "elisp-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41939648,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 264
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 76197952,
+          "gc-milliseconds": 99,
+          "uptime-milliseconds": 546
+        }
+      },
+      "results": [
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 207.16190338134766,
+          "probe": {
+            "samples": 6,
+            "p50": 0.4580955505371093,
+            "p95": 205.1819305419922,
+            "p99": 205.1819305419922,
+            "max": 205.1819305419922
+          },
+          "gcs": 4,
+          "gc_ms": 67.46,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 265.5529975891113,
+          "probe": {
+            "samples": 137,
+            "p50": 0,
+            "p95": 0.5951862335205078,
+            "p99": 0.9499530792236328,
+            "max": 1.0760765075683594
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.7990341186523438,
+          "probe": {
+            "samples": 6,
+            "p50": 0,
+            "p95": 0.8090476989746094,
+            "p99": 0.8090476989746094,
+            "max": 0.8090476989746094
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 19.68097686767578,
+          "probe": {
+            "samples": 14,
+            "p50": 0.03895568847656246,
+            "p95": 0.26712226867675776,
+            "p99": 0.26712226867675776,
+            "max": 0.26712226867675776
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.953,
+        "user_cpu_seconds": 2.036,
+        "system_cpu_seconds": 0.859,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "kernel-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 15
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 64614752,
+          "gc-milliseconds": 98,
+          "uptime-milliseconds": 339
+        }
+      },
+      "results": [
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 297.5890636444092,
+          "probe": {
+            "samples": 153,
+            "p50": 0,
+            "p95": 0.8669834136962891,
+            "p99": 1.6039352416992188,
+            "max": 2.9788951873779297
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 300.20689964294434,
+          "probe": {
+            "samples": 6,
+            "p50": 0.24614143371582026,
+            "p95": 298.2297878265381,
+            "p99": 298.2297878265381,
+            "max": 298.2297878265381
+          },
+          "gcs": 4,
+          "gc_ms": 91.50899999999999,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 8.233070373535156,
+          "probe": {
+            "samples": 8,
+            "p50": 0.31099128723144526,
+            "p95": 1.39508056640625,
+            "p99": 1.39508056640625,
+            "max": 1.39508056640625
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 5.254030227661133,
+          "probe": {
+            "samples": 7,
+            "p50": 0.3360252380371093,
+            "p95": 3.274057388305664,
+            "p99": 3.274057388305664,
+            "max": 3.274057388305664
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.861,
+        "user_cpu_seconds": 2.073,
+        "system_cpu_seconds": 0.886,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "elisp-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 253
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 70251024,
+          "gc-milliseconds": 107,
+          "uptime-milliseconds": 589
+        }
+      },
+      "results": [
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 225.5570888519287,
+          "probe": {
+            "samples": 6,
+            "p50": 0.029180526733398396,
+            "p95": 223.57592391967773,
+            "p99": 223.57592391967773,
+            "max": 223.57592391967773
+          },
+          "gcs": 4,
+          "gc_ms": 71.86900000000001,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 319.23890113830566,
+          "probe": {
+            "samples": 164,
+            "p50": 0,
+            "p95": 0.9458999633789062,
+            "p99": 1.6861896514892578,
+            "max": 2.324197769165039
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.6650428771972656,
+          "probe": {
+            "samples": 6,
+            "p50": 0.009868621826171833,
+            "p95": 0.6760101318359375,
+            "p99": 0.6760101318359375,
+            "max": 0.6760101318359375
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 20.167112350463867,
+          "probe": {
+            "samples": 14,
+            "p50": 0.003908157348632771,
+            "p95": 0.3229122161865234,
+            "p99": 0.3229122161865234,
+            "max": 0.3229122161865234
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 2.279,
+        "user_cpu_seconds": 2.148,
+        "system_cpu_seconds": 0.936,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "kernel-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 13
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 63210496,
+          "gc-milliseconds": 111,
+          "uptime-milliseconds": 350
+        }
+      },
+      "results": [
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 312.4721050262451,
+          "probe": {
+            "samples": 161,
+            "p50": 9.346008300777087e-05,
+            "p95": 0.674102783203125,
+            "p99": 1.5479068756103516,
+            "max": 2.182100296020508
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 214.39599990844727,
+          "probe": {
+            "samples": 6,
+            "p50": 0.3760795593261718,
+            "p95": 212.41292762756348,
+            "p99": 212.41292762756348,
+            "max": 212.41292762756348
+          },
+          "gcs": 4,
+          "gc_ms": 70.034,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 7.771968841552734,
+          "probe": {
+            "samples": 8,
+            "p50": 0.20179557800292963,
+            "p95": 0.4518966674804687,
+            "p99": 0.4518966674804687,
+            "max": 0.4518966674804687
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.393960952758789,
+          "probe": {
+            "samples": 5,
+            "p50": 0.2661685943603515,
+            "p95": 0.40182876586914057,
+            "p99": 0.40182876586914057,
+            "max": 0.40182876586914057
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.846,
+        "user_cpu_seconds": 2.088,
+        "system_cpu_seconds": 0.92,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "elisp-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 237
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 75669232,
+          "gc-milliseconds": 104,
+          "uptime-milliseconds": 520
+        }
+      },
+      "results": [
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 209.34200286865234,
+          "probe": {
+            "samples": 6,
+            "p50": 0.435922622680664,
+            "p95": 207.35606956481934,
+            "p99": 207.35606956481934,
+            "max": 207.35606956481934
+          },
+          "gcs": 4,
+          "gc_ms": 68.091,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 265.625,
+          "probe": {
+            "samples": 137,
+            "p50": 0,
+            "p95": 0.37584114074707026,
+            "p99": 0.5799274444580078,
+            "max": 0.7129650115966797
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.521991729736328,
+          "probe": {
+            "samples": 6,
+            "p50": 0.01892852783203121,
+            "p95": 0.5351047515869141,
+            "p99": 0.5351047515869141,
+            "max": 0.5351047515869141
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 20.528078079223633,
+          "probe": {
+            "samples": 15,
+            "p50": 0,
+            "p95": 0.33912467956542963,
+            "p99": 0.33912467956542963,
+            "max": 0.33912467956542963
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.764,
+        "user_cpu_seconds": 2.028,
+        "system_cpu_seconds": 0.826,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "kernel-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41939280,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 17
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 71534416,
+          "gc-milliseconds": 102,
+          "uptime-milliseconds": 311
+        }
+      },
+      "results": [
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 267.1809196472168,
+          "probe": {
+            "samples": 138,
+            "p50": 0,
+            "p95": 0.24113464355468744,
+            "p99": 0.513885498046875,
+            "max": 0.7260780334472656
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 220.00813484191895,
+          "probe": {
+            "samples": 6,
+            "p50": 0.3379325866699218,
+            "p95": 218.02601623535156,
+            "p99": 218.02601623535156,
+            "max": 218.02601623535156
+          },
+          "gcs": 4,
+          "gc_ms": 69.767,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 6.505012512207031,
+          "probe": {
+            "samples": 7,
+            "p50": 0.04491615295410152,
+            "p95": 0.18510627746582026,
+            "p99": 0.18510627746582026,
+            "max": 0.18510627746582026
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.38800048828125,
+          "probe": {
+            "samples": 5,
+            "p50": 0.034902572631835896,
+            "p95": 0.4049282073974609,
+            "p99": 0.4049282073974609,
+            "max": 0.4049282073974609
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.721,
+        "user_cpu_seconds": 2.007,
+        "system_cpu_seconds": 0.805,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "elisp-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 237
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 62309344,
+          "gc-milliseconds": 107,
+          "uptime-milliseconds": 527
+        }
+      },
+      "results": [
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 210.2639675140381,
+          "probe": {
+            "samples": 6,
+            "p50": 0.2618770599365234,
+            "p95": 208.27898788452148,
+            "p99": 208.27898788452148,
+            "max": 208.27898788452148
+          },
+          "gcs": 4,
+          "gc_ms": 68.69900000000001,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 272.3069190979004,
+          "probe": {
+            "samples": 140,
+            "p50": 0,
+            "p95": 0.37512588500976557,
+            "p99": 0.5880336761474609,
+            "max": 0.7499198913574219
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.226114273071289,
+          "probe": {
+            "samples": 5,
+            "p50": 0.01606750488281246,
+            "p95": 0.2859573364257812,
+            "p99": 0.2859573364257812,
+            "max": 0.2859573364257812
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 20.34282684326172,
+          "probe": {
+            "samples": 14,
+            "p50": 0.007007598876953083,
+            "p95": 0.3169517517089843,
+            "p99": 0.3169517517089843,
+            "max": 0.3169517517089843
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.73,
+        "user_cpu_seconds": 2.013,
+        "system_cpu_seconds": 0.804,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    },
+    {
+      "environment": {
+        "emacs": "31.1",
+        "system": "aarch64-apple-darwin25.6.0",
+        "kernel_program": "<checkout>/build/lispm-kernel",
+        "fixture_files": 256,
+        "filler_lines_per_file": 128,
+        "long_filler_lines_per_file": 768,
+        "files_ending_a_turn": 128,
+        "fixture_bytes": 68636964,
+        "terminals": 8,
+        "visible_terminals": 1,
+        "order": "kernel-first",
+        "scheduler": "frame-clock",
+        "slice_seconds": 0.003,
+        "probe_interval_ms": 2.0,
+        "kind": "synthetic fixture; timer lateness is a proxy, not input-to-paint",
+        "kernel_stats_before": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 0,
+          "rejected": 0,
+          "success": 0,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 0,
+          "outbox-peak": 0,
+          "heap": 41942240,
+          "gc-milliseconds": 0,
+          "uptime-milliseconds": 17
+        },
+        "kernel_stats_after": {
+          "requests": 0,
+          "queued": 0,
+          "accepted": 1,
+          "rejected": 0,
+          "success": 1,
+          "failed": 0,
+          "cancelled": 0,
+          "peak-queued": 1,
+          "outbox-peak": 37200,
+          "heap": 59407088,
+          "gc-milliseconds": 104,
+          "uptime-milliseconds": 325
+        }
+      },
+      "results": [
+        {
+          "mode": "kernel-cold",
+          "elapsed_ms": 281.4180850982666,
+          "probe": {
+            "samples": 145,
+            "p50": 0,
+            "p95": 0.26092338562011713,
+            "p99": 0.3038387298583984,
+            "max": 0.5200843811035156
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 0,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-cold",
+          "elapsed_ms": 202.76308059692383,
+          "probe": {
+            "samples": 6,
+            "p50": 0,
+            "p95": 200.78501510620117,
+            "p99": 200.78501510620117,
+            "max": 200.78501510620117
+          },
+          "gcs": 4,
+          "gc_ms": 64.08200000000001,
+          "rows": 256
+        },
+        {
+          "mode": "kernel-warm",
+          "elapsed_ms": 6.649971008300781,
+          "probe": {
+            "samples": 8,
+            "p50": 0.06494331359863277,
+            "p95": 0.23302841186523432,
+            "p99": 0.23302841186523432,
+            "max": 0.23302841186523432
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256,
+          "summary": {
+            "files": 256,
+            "rows": 256,
+            "empty": 0,
+            "skipped": 0,
+            "cached": 256,
+            "truncated": false,
+            "turn-ended": true
+          }
+        },
+        {
+          "mode": "elisp-warm",
+          "elapsed_ms": 2.4008750915527344,
+          "probe": {
+            "samples": 5,
+            "p50": 0.032995223999023396,
+            "p95": 0.40898132324218744,
+            "p99": 0.40898132324218744,
+            "max": 0.40898132324218744
+          },
+          "gcs": 0,
+          "gc_ms": 0.0,
+          "rows": 256
+        }
+      ],
+      "process_resources": {
+        "wall_seconds": 1.733,
+        "user_cpu_seconds": 2.004,
+        "system_cpu_seconds": 0.818,
+        "scope": "whole batch process: fixture creation, terminals and every case"
+      }
+    }
+  ]
+}

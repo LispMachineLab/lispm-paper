@@ -16,3 +16,6 @@ paper/figures/*.log
 # Local compiled benchmark binaries
 data/bin/
 .DS_Store
+
+# Local table validation bytecode
+paper/__pycache__/

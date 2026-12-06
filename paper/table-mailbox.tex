@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\caption{In-process Linux mailbox benchmark. Each version was measured 12 times. Values are median [IQR] across runs, except the typical RTT row, which shows the median of per-run medians.}
+\label{tab:mailbox}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Measure & v0.10.0 & v0.10.1 \\
+\midrule
+Ping-pong wall (ms) & 172.57 [167.64, 180.25] & 176.42 [167.54, 181.79] \\
+Typical RTT ($\mu$s) & 12.81 & 13.05 \\
+Per-run p99 RTT ($\mu$s) & 40.02 [36.22, 44.36] & 35.68 [34.96, 52.21] \\
+Fan-in wall (ms) & 42.61 [41.61, 44.75] & 30.43 [28.88, 32.48] \\
+Fan-in (million messages/s) & 4.69 [4.47, 4.81] & 6.58 [6.16, 6.93] \\
+\bottomrule
+\end{tabular}
+\end{table*}

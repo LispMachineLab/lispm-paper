@@ -1,0 +1,56 @@
+{
+  "command": [
+    "sbcl",
+    "--noinform",
+    "--non-interactive",
+    "--no-sysinit",
+    "--no-userinit",
+    "--load",
+    "bench.lisp"
+  ],
+  "harness": "bench.lisp",
+  "versions": {
+    "v0.10.0": "f0353fc66a8683456007d51cdc112abe511dc491",
+    "v0.10.1": "1a4d0fa7d8286acc0c846b27f975cd452de51178"
+  },
+  "paired_rounds": 12,
+  "cpu_models": [
+    "AMD EPYC 9V74 80-Core Processor"
+  ],
+  "logical_cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "os_release": {
+    "NAME": "Debian GNU/Linux",
+    "ID": "debian",
+    "PRETTY_NAME": "Debian GNU/Linux 13 (trixie)",
+    "VERSION_ID": "13",
+    "VERSION": "13 (trixie)",
+    "VERSION_CODENAME": "trixie",
+    "DEBIAN_VERSION_FULL": "13.7",
+    "HOME_URL": "https://www.debian.org/",
+    "SUPPORT_URL": "https://www.debian.org/support",
+    "BUG_REPORT_URL": "https://bugs.debian.org/"
+  },
+  "arch": "x86_64",
+  "sbcl": "SBCL 2.5.2.debian",
+  "python": "3.12.16",
+  "warmup": {
+    "ping_round_trips": 2500,
+    "fan_producers": 4,
+    "fan_messages_per_producer": 8000
+  },
+  "measured": {
+    "ping_round_trips": 12000,
+    "fan_producers": 4,
+    "fan_messages_per_producer": 50000
+  },
+  "credit_sink": "not measured",
+  "timing": "Linux clock_gettime(CLOCK_MONOTONIC) in nanoseconds via SB-UNIX:CLOCK-GETTIME; SBCL get-internal-run-time for CPU"
+}
