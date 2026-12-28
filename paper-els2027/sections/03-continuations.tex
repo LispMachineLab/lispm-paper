@@ -1,0 +1,69 @@
+\section{Wave-Boundary Continuations and Stamp Validation}
+\label{sec:continuations}
+
+Capturing native SBCL call stacks for delimited continuations does not fit cross-process agent workflows: continuations must serialize over an S-expression pipe, persist in a content-addressed store, and remain bounded in memory.
+
+\subsection{Explicit Frame-Stack Machine}
+
+Instead of stack capture, \texttt{src/plan/plan-continuation-*.lisp} executes compiled plans on an explicit frame machine whose core small-step abstraction appears in Figure~\ref{fig:semantics}. In the figure, each 5-tuple $\langle \vec{W}, i, \sigma, \Pi, E \rangle$ abstracts a \texttt{waves-frame} (compiled \texttt{waves-vec}, next wave index $i$, and \texttt{by-id} binding table $\sigma$) paired with the active execution context's sandbox policy $\Pi$ and effect ceiling $E$. Entering a \texttt{:branch} or \texttt{:splice} pushes a \texttt{branch-exit-frame} or \texttt{splice-exit-frame} (\textsc{Exit} in Figure~\ref{fig:semantics}) that publishes the child's \texttt{:returning} value into the parent binding table upon \textsc{E-Return}.
+\input{figures/fig_semantics}
+
+When the machine reaches a wave containing suspendable operations (\texttt{:llm} or \texttt{:human}) and \texttt{:allow-suspend} is enabled, it halts at the wave boundary without unwinding OS threads. It builds a resident continuation record $K$ capturing the remaining frame stack $\mathcal{F}_{\text{all}}$ (with top-frame index advanced to $i+1$), the accumulated observation set $\Omega$, staged patches $\Delta$, pending host requests $R$, and replay policy; registers $K$ under a random handle (\texttt{kh-...}) in \texttt{*resident-continuations*}; and returns \texttt{(:status :suspended :handle $h$ :requests $R$ :replay-policy $P$)} to the host.
+
+On \texttt{resume-plan}, the kernel verifies observations under the effective consistency mode, checks request correspondence, injects the resolutions into the top frame's binding table, and resumes stepping. Immutable \texttt{waves-vec} structures are shared across forks. Each ordinary resumption receives a fresh binding table (\texttt{copy-result-table}); existing result values are shared internally while the runtime clones values at executor and response boundaries (full deep-copying via \texttt{deep-copy-by-id} is used on the fallback backup path).
+
+\subsection{Replay Policy Classification}
+
+At suspension time, \texttt{compute-replay-policy} inspects the \emph{remaining} unhandled effects across all frames in $\mathcal{F}_{\text{all}}$ (wave $i+1$ onward of every \texttt{waves-frame}, plus any pending backup plan of an active \texttt{fallback-frame}) to derive a four-field policy:
+\begin{itemize}
+  \item \textbf{One-shot (\texttt{:one-shot}).} If any remaining effect lies in $E_{\text{write}} = \{\texttt{:write-fs}, \texttt{:write-editor}, \texttt{:world}\}$, the continuation is classified as \texttt{:one-shot} and non-forkable. Resident resumption linearizes admission via \texttt{sb-ext:compare-and-swap} on the continuation's state cell (\texttt{:live} $\to$ \texttt{:consumed}) followed by immediate registry eviction; any concurrent or duplicate resume signals \texttt{plan-continuation-error}.
+  \item \textbf{Multi-shot (\texttt{:multi-shot}).} If no remaining effect mutates state (even if earlier waves already completed writes), the continuation is classified as \texttt{:multi-shot} and forkable, allowing repeated resumptions with fresh binding tables and fresh execution contexts.
+  \item \textbf{Host replay and durability.} If remaining waves contain \texttt{:llm} or \texttt{:human}, \texttt{:host-replay} is marked \texttt{:requires-host-policy}. Exportability (\texttt{:durable t}) requires all five conditions: (1) \texttt{:multi-shot}, (2) single top-level frame ($|\mathcal{F}_{\text{all}}| = 1$, excluding nested \texttt{:branch}/\texttt{:splice} suspensions), (3) preserved source S-expression, (4) built-in executors only, and (5) a non-\texttt{nil} registry fingerprint.
+\end{itemize}
+
+\subsection{Observed-Stamp Validation Before Resume}
+
+During long human pauses, external processes may edit files that earlier waves read. Under \texttt{:consistency :snapshot} (the default), the execution context records a set $\Omega \subseteq \text{Path} \times \text{Stamp}$ of nanosecond filesystem stamps (\texttt{kind}, \texttt{device}, \texttt{inode}, \texttt{size}, \texttt{mtime}, \texttt{ctime}) via \texttt{lispm-kernel/files:file-stamp} across sequential waves, parallel worker-pool items, retries, fallbacks, branches, and \texttt{:search-files} directory traversals. Keeping $\Omega$ as a set of pairs rather than a single-valued map preserves conflicting stamps if two waves observed the same path at different states.
+
+Before executing wave $i+1$ on resume, \texttt{verify-observation-set} re-stats every observed path sequentially. If any stamp diverges from its recorded entry, resume fails closed with \texttt{plan-snapshot-stale-error} before any post-suspension effect runs. Because files are checked sequentially rather than under an OS filesystem snapshot, this provides optimistic pre-resume stamp validation rather than atomic filesystem snapshot isolation. Callers that want replay without re-checking disk state may pass \texttt{:consistency :frozen-prefix}.
+
+For speculative branches and \texttt{:fallback} blocks, \texttt{:stage-patch} buffers writes in $\Delta$; if a primary branch fails or a continuation is aborted (\texttt{plan-abort}), staged patches are discarded without touching disk.
+
+\subsection{Cold Export, Authentication, and Budgets}
+
+Any continuation with \texttt{:durable t} can be exported via \texttt{export-durable-continuation} into a self-contained \texttt{snapshot-v1} S-expression envelope containing the source plan, wave index, structural signature of the suspended wave, registry fingerprint, serialized \texttt{by-id} bindings, observation set, sandbox policy, and an RFC~2104 HMAC-SHA256 tag (\texttt{:mac}). Exported snapshots are authenticated rather than encrypted. By default, \texttt{continuation-hmac-key} generates a process-local 32-byte key from \texttt{/dev/urandom}; cross-process restarts configure a shared mode-\texttt{0600} key file via \texttt{LISPM\_KERNEL\_CONT\_KEY\_FILE}. On cold resume (\texttt{restore-durable-continuation}), the kernel checks the MAC in constant time, verifies the registry fingerprint, recompiles the source plan under the narrowed sandbox policy, and verifies that the suspended wave's structural signature still matches before executing wave $i+1$.
+
+To bound memory use from abandoned workflows, the resident table enforces two hard limits: (1) a global resident count cap (\texttt{*plan-max-resident-continuations*}, default 256) that evicts oldest entries, and (2) a resident byte budget (\texttt{*plan-max-resident-bytes*}) charging \texttt{source-sexp}, serialized observation stamps, and distinct \texttt{by-id} tables across active frames, independent of per-call \texttt{:max-bytes}.
+
+\subsection{Runtime Safety Properties}
+\label{sec:theorems}
+
+Within the core calculus $\mathcal{L}_{\text{plan}}$ (Figure~\ref{fig:typing}) and wave machine (Figure~\ref{fig:semantics}), the runtime enforces four properties:
+
+\begin{proposition}[Core Effect and Path Confinement]
+Assume built-in operators access only the filesystem paths declared in their validated arguments, pure compiler rewrites preserve operator effect tags and path arguments, and symlinks do not change between validation and open. If $\emptyset; \Pi_0 \vdash e : \tau \mathbin{!} \varepsilon_0 \Rightarrow \Gamma'$ and $e$ reduces via \textsc{E-Wave}, \textsc{E-Branch}, \textsc{E-Splice}, \textsc{E-Return}, \textsc{E-Suspend}, and \textsc{E-Resume-Ok}, then every executed operator $o(\bar{a})$ satisfies $\varepsilon_o \subseteq \varepsilon_0 \subseteq \Pi_0.\text{eff}$ and $\text{paths}(\bar{a}) \models \Pi_0$.
+\end{proposition}
+\begin{proof}[Proof sketch]
+By induction on the reduction trace. Static compilation checks every reachable literal argument of static waves and branches under $\Pi_0$ before wave~0, and \texttt{plan-exec.lisp} re-validates dynamically resolved path arguments against the active sandbox policy before invoking any operator. For dynamic subplans (\textsc{E-Splice}), \textsc{T-Splice} requires $E_{\text{cap}} \subseteq \Pi.\text{eff}$, and \textsc{E-Splice} constructs $\Pi' = \Pi[\text{eff} \mapsto \Pi.\text{eff} \cap E_{\text{cap}}]$ and runs full compilation and sandbox verification on $e_{\text{dyn}}$ before pushing its frame. Thus the effective ceiling is monotonically non-increasing across arbitrary splice nesting (bounded by \texttt{*plan-max-splice-depth*} = 4).
+\end{proof}
+
+\begin{proposition}[Selective Untaken-Branch Isolation]
+When \textsc{E-Branch} evaluates $\text{eval\_pred}(p,\sigma) = \text{true}$ (resp.\ $\text{false}$), no operation of $e_f$ (resp.\ $e_t$) executes, even though \textsc{T-Branch} statically checked $\varepsilon_t \cup \varepsilon_f$.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Because \texttt{:branch} forms a wave boundary, CSE and batching operate strictly within each branch body and never hoist branch-local operations above selection. \textsc{E-Branch} pushes only the selected branch's wave vector $\vec{W}_s$ and discards the untaken branch.
+\end{proof}
+
+\begin{proposition}[Observed-Stamp Validation Before Resume]
+Let $K$ be resumed under effective consistency mode \texttt{:snapshot} with observation set $K.\Omega$. If any $(p,s) \in K.\Omega$ has $\text{stat}(p) \neq s$ when checked during \textsc{Resume}, the machine terminates in \textsc{E-Resume-Stale} (\texttt{plan-snapshot-stale-error}) before executing wave $i+1$.
+\end{proposition}
+\begin{proof}[Proof sketch]
+\texttt{verify-observation-set} runs before \texttt{admit} and before the frame machine steps wave $i+1$. Any mismatch observed during sequential \texttt{stat} checking immediately signals \texttt{plan-snapshot-stale-error}. (This does not prevent a race where a file changes \emph{after} its individual \texttt{stat} call succeeds.)
+\end{proof}
+
+\begin{proposition}[Resident One-Shot Admission Linearity]
+If a resident continuation $K$ has $K.\text{shot} = \texttt{:one-shot}$, at most one \textsc{Resume} call can be admitted for its handle $h$.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Admission executes an atomic \texttt{sb-ext:\allowbreak compare-and-swap} on $K$'s state slot from \texttt{:live} to \texttt{:consumed} and evicts $h$ from \texttt{*resident-continuations*}. Any concurrent or subsequent resume either loses the CAS or misses the registry lookup and signals \texttt{plan-continuation-error}. Because \texttt{:one-shot} continuations have \texttt{:durable nil}, they cannot be exported as cold \texttt{snapshot-v1} payloads.
+\end{proof}

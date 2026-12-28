@@ -1,0 +1,34 @@
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, minimum height=2.2em, fill=black!3},
+  kbox/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, minimum height=2.2em, fill=blue!5},
+  sbox/.style={draw, dashed, rounded corners=3pt, inner sep=7pt},
+  arr/.style={-{Stealth[length=4pt]}, semithick}
+]
+% Left: Emacs host (lispm-agent)
+\node[box, minimum width=3.5cm] (handler) {\textbf{Outer Effect Handler}\\(\texttt{lispm-algebraic-plan.el})};
+\node[box, below=0.55cm of handler, minimum width=3.5cm] (llm) {\texttt{:llm} / \texttt{:human} UI\\(Async Callbacks)};
+\node[box, below=0.55cm of llm, minimum width=3.5cm] (mcont) {\textbf{Continuation Adapter}\\(\texttt{lispm-merkle-continuation})};
+\node[sbox, fit=(handler)(llm)(mcont), label={[font=\footnotesize\bfseries]above:GNU Emacs Host (\texttt{lispm-agent})}] (emacs) {};
+
+% Right: SBCL sidecar (lispm-kernel)
+\node[kbox, right=3.3cm of handler, minimum width=3.4cm] (comp) {\textbf{Plan Compiler \& Rewriter}\\(Effect Rows, CSE, Waves)};
+\node[kbox, below=0.55cm of comp, minimum width=3.4cm] (exec) {\textbf{Wave Machine \& Sandbox}\\(\texttt{P\_agents}, \texttt{:branch}, \texttt{:splice})};
+\node[kbox, below=0.55cm of exec, minimum width=3.4cm] (kreg) {\textbf{Continuation Registry}\\(Resident Frames, Stamps, Caps)};
+\node[kbox, right=0.55cm of exec, minimum width=2.8cm] (merkle) {\textbf{Native Merkle CAS}\\(\texttt{merkle-commit},\\\texttt{:require-zero-skips})};
+\node[sbox, fit=(comp)(exec)(kreg)(merkle), label={[font=\footnotesize\bfseries]above:Standalone SBCL Sidecar (\texttt{lispm-kernel})}] (sbcl) {};
+
+% Wire arrows with clean non-overlapping labels
+\draw[arr] (handler.east) -- node[above, font=\scriptsize, align=center] {\texttt{:plan-run} / \texttt{:plan-resume}} (comp.west);
+\draw[arr] (exec.west) -- node[above, font=\scriptsize, align=center] {\texttt{:suspended}\\(handle + reqs)} (llm.east);
+\draw[arr] (handler) -- (llm);
+\draw[arr] (llm) -- (mcont);
+\draw[arr] (comp) -- (exec);
+\draw[arr] (exec) -- (kreg);
+\draw[arr] (mcont.south) -- ++(0,-0.45cm) -| node[pos=0.28, below, font=\scriptsize] {async \texttt{merkle-commit} / \texttt{materialize} / \texttt{release}} (merkle.south);
+\end{tikzpicture}
+\caption{Split-process architecture. \texttt{lispm-kernel} is a standalone SBCL sidecar with zero reverse dependency on Emacs. Suspension happens only at wave boundaries; \texttt{lispm-agent} discharges \texttt{:llm}/\texttt{:human} effects asynchronously and persists \texttt{snapshot-v1} continuations in the native Merkle CAS.}
+\label{fig:arch}
+\end{figure*}

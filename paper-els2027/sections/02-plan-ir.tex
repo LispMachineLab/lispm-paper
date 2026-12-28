@@ -1,0 +1,78 @@
+\section{Three-Tier Algebraic Plan IR}
+\label{sec:plan-ir}
+
+We use the term \emph{algebraic agent runtime} for an agent execution system whose plans satisfy three properties:
+(1) every external interaction (filesystem, editor, LLM, or human approval) is an explicit algebraic effect in a typed effect row, discharged by an in-kernel handler or an outer host handler rather than an implicit side effect;
+(2) operators declare algebraic laws (commutativity, idempotence, cacheability, batchability) that let the compiler deduplicate, fuse, and schedule independent calls into parallel waves before execution; and
+(3) control flow is stratified across an expressiveness hierarchy from static applicatives to selective branching (\texttt{:branch}) to effect-bounded dynamic splicing (\texttt{:splice}).
+
+A plan in \texttt{lispm-kernel/plan} is a closed S-expression parsed into typed Common Lisp structures (\texttt{src/plan/plan.lisp}). Neither the parser nor the executor calls \texttt{eval}; every leaf operation must appear in an explicit operator registry with declared input schema, output type, effect tag, algebraic laws, and suspendability flag.
+
+\subsection{Syntax and Expressiveness Tiers}
+
+Table~\ref{tab:ir-tiers} summarizes the three expressiveness tiers of the IR.
+
+\begin{table}[t]
+\centering
+\caption{Three-tier Plan IR constructs in \texttt{lispm-kernel/plan}.}
+\label{tab:ir-tiers}
+\scriptsize
+\begin{tabular}{@{}p{1.2cm}p{3.0cm}p{3.4cm}@{}}
+\toprule
+Tier & S-expression Forms & Static Guarantee \\
+\midrule
+Applicative & \texttt{:call}, \texttt{:perform}, \texttt{:par}, \texttt{:seq}, \texttt{:pure}, \texttt{:allow}, \texttt{:handle}, \texttt{:retry}, \texttt{:fallback} & Exact effect row; static CSE, batching, and wave DAG \\
+Selective & \texttt{:branch (:id :test) then else} & Over-approx.\ $E_t \cup E_f$; dual branch pre-compilation \\
+Bounded Monadic & \texttt{:splice :id :plan (:ref r) :allow ($E_{\text{cap}}$)} & Monotonic ceiling $E_{\text{sub}} \subseteq E_{\text{cap}} \subseteq E_{\text{env}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Listing~\ref{lst:example} shows a four-wave plan that reads a file, branches selectively on its contents, suspends for an LLM summary and human approval, and returns the branch value.
+
+\begin{lstlisting}[float=t,caption={A selective plan combining local reads with suspendable \texttt{:llm} and \texttt{:human} effects.},label={lst:example}]
+(:seq
+  (:perform :read-file :id "r1" :path "sample.txt")
+  (:branch (:id "br" :test (:truthy (:ref "r1")))
+    (:returning (:ref "ask")
+      (:perform :llm-complete :id "ask"
+                :prompt "Summarize sample.txt"))
+    (:call :echo :id "el" :value "empty"))
+  (:perform :human-approve :id "ok"
+            :prompt "Apply summary?")
+  (:call :echo :id "final" :value (:ref "br")))
+\end{lstlisting}
+
+\subsection{Effect Rows and Algebraic Sandbox}
+
+Figure~\ref{fig:typing} gives the core calculus $\mathcal{L}_{\text{plan}}$ and its static effect-row and sandbox typing judgment $\Gamma; \Pi \vdash e : \tau \mathbin{!} \varepsilon \Rightarrow \Gamma'$, where $\Gamma$ maps bound call IDs to output types, $\Sigma$ is the operator registry, and $\Pi$ is the active \texttt{algebraic-sandbox-policy}. Every operator maps to one of eight effect tags in \texttt{src/plan/plan.lisp}:
+\[
+\begin{aligned}
+\varepsilon \subseteq \{&\texttt{:pure},\ \texttt{:read-fs},\ \texttt{:write-fs},\ \texttt{:read-editor}, \\
+                        &\texttt{:write-editor},\ \texttt{:world},\ \texttt{:llm},\ \texttt{:human}\}.
+\end{aligned}
+\]
+Mutating effects are $E_{\text{write}} = \{\texttt{:write-fs},\allowbreak\ \texttt{:write-editor},\allowbreak\ \texttt{:world}\}$; interactive host effects are $E_{\text{host}} = \{\texttt{:llm},\allowbreak\ \texttt{:human}\}$.
+\input{figures/fig_typing}
+
+During compilation (\texttt{src/plan/plan-compile.lisp}), effect rows propagate bottom-up according to Figure~\ref{fig:typing}:
+\begin{itemize}
+  \item \texttt{(:seq $e_1 \dots e_n$)} threads bound IDs left-to-right and takes $\bigcup_i \varepsilon_i$; \texttt{(:par $e_1 \dots e_n$)} checks disjoint IDs under the incoming $\Gamma$ and takes $\bigcup_i \varepsilon_i$.
+  \item \texttt{(:allow $E$ $e$)} rejects the plan with \texttt{plan-effect-error} unless $\varepsilon \subseteq E$; \texttt{(:pure $e$)} desugars to \texttt{(:allow () $e$)}.
+  \item Surface combinators \texttt{:handle} (discharging \texttt{:write-fs} via \texttt{:stage-patch}, \texttt{:read-fs} via \texttt{:overlay}, or arbitrary ops via \texttt{:mock}), \texttt{:retry} (requiring idempotent bodies), and \texttt{:fallback} (taking the union of primary and backup effect rows) propagate rows analogously before wave partitioning.
+  \item \texttt{(:branch $x$ $p$ $e_t$ $e_f$)} computes $\varepsilon_t \cup \varepsilon_f$ and pre-compiles both branches before wave~0 executes, using explicit \texttt{:returning} references when a branch body contains multiple steps.
+  \item \texttt{(:splice $x$ $r$ $E_{\text{cap}}$)} requires $E_{\text{cap}} \subseteq \Pi.\text{eff}$ statically. At runtime, when $r$ resolves to an S-expression subplan $e_{\text{dyn}}$, the kernel runs the parser, compiler, effect check, and sandbox verifier under $\Pi[\text{eff} \mapsto \Pi.\text{eff} \cap E_{\text{cap}}]$ before executing any wave of $e_{\text{dyn}}$.
+\end{itemize}
+
+Path confinement is enforced by \texttt{algebraic-sandbox-policy} (\texttt{src/plan/algebraic-sandbox.lisp}), which resolves symlinks, checks \texttt{allowed-roots} and \texttt{deny-paths}, rejects volatile pseudo-paths (such as \texttt{/proc} or \texttt{/dev}), and optionally wraps \texttt{:write-fs} in a \texttt{:stage-patch} handler so writes accumulate as in-memory patches.
+
+\subsection{Pure Rewrites and Wave Partitioning}
+
+Before execution, the compiler runs three pure passes over the typed AST:
+\begin{enumerate}
+  \item \textbf{Canonicalization and CSE deduplication.} Cacheable, idempotent operations with identical canonical keys within a scope collapse to one execution; later occurrences become \texttt{plan-ref} aliases.
+  \item \textbf{Read-batch coalescing.} Compatible batchable calls (such as \texttt{:read-file} or editor reads sharing a merge key) group into \texttt{plan-batch} items.
+  \item \textbf{Conflict graph and wave scheduling.} Two operations commute when neither writes a resource read or written by the other (\texttt{calls-commute-p}). Independent calls pack into a compact vector of waves (\texttt{waves-vec}); control boundaries (\texttt{:branch}, \texttt{:splice}, \texttt{:retry}, \texttt{:fallback}) and suspendable ops (\texttt{:llm}, \texttt{:human}) form explicit wave boundaries, so CSE and batching never hoist effects across a branch or splice boundary.
+\end{enumerate}
+
+To prevent cached plans or durable snapshots from crossing mismatched operator registries, \texttt{compute-registry-\allowbreak fingerprint} hashes operator schemas, algebraic flags, and built-in resource and merge-key identifiers with SHA-256, returning \texttt{nil} (fail-closed) if any operator carries an opaque custom callback.

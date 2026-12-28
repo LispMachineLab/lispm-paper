@@ -1,0 +1,72 @@
+\documentclass[sigconf]{acmart}
+
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[htt]{hyphenat}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.14}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\emergencystretch=2em
+
+% ELS 2027 / ACM sigconf clean draft header (conference metadata filled on acceptance)
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+
+\lstdefinelanguage{LispPlan}{
+  morekeywords={:seq,:par,:call,:perform,:branch,:returning,:splice,:allow,:handle,:retry,:fallback,:ref,:id,:path,:prompt,:value,:plan,:test,:truthy,:read-fs,:write-fs,:llm,:human},
+  sensitive=false,
+  morecomment=[l]{;},
+  morestring=[b]"
+}
+\lstset{
+  language=LispPlan,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!60},
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  framesep=3pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+
+\begin{document}
+
+\title{Wave-Boundary Continuations for Algebraic Agent Plans in Common Lisp and Emacs}
+
+\author{Ryan Kung}
+\affiliation{%
+  \institution{LispMachineLab}
+  \country{}
+}
+\email{ryan@lispm.ai}
+
+\begin{abstract}
+Coding agents often pause for model responses or user approval after reading files that other processes may modify. Resuming such a computation in another Lisp process requires an explicit representation of its remaining work and a policy for checking earlier observations.
+
+We present the Plan IR and continuation runtime in \texttt{lispm-kernel} (SBCL) and \texttt{lispm-agent} (Emacs Lisp). Plans are closed S-expressions supporting static parallel waves, selective branching (\texttt{:branch}), and effect-bounded dynamic splicing (\texttt{:splice}). Suspension occurs strictly between compiled waves, producing explicit resident frames; eligible top-level read-only frames export as HMAC-SHA256 authenticated snapshots persisted in \texttt{lispm-kernel}'s Merkle store and validated against nanosecond file stamps on resume. On Apple M1 Max, 8-thread waves speed up 48-call inspection by $1.92\times$, the largest observed resident stamp-check overhead across 1--500 files is 7.54\%, and native Merkle store latency is $10.2\times$--$18.1\times$ faster than bare Git.
+\end{abstract}
+
+\keywords{Common Lisp, Emacs Lisp, Algebraic Effects, Selective Functors, Delimited Continuations, AI Agents, Merkle Tree}
+
+\maketitle
+
+\input{sections/01-intro}
+\input{sections/02-plan-ir}
+\input{sections/03-continuations}
+\input{sections/04-merkle-bridge}
+\input{sections/05-eval}
+\input{sections/06-related-conclusion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

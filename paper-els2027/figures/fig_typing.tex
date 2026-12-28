@@ -1,0 +1,78 @@
+\begin{figure*}[t]
+\centering
+\scriptsize
+\begin{tabular}{@{}p{0.37\textwidth}@{\hspace{0.02\textwidth}}p{0.60\textwidth}@{}}
+\textbf{Core Grammar ($\mathcal{L}_{\text{plan}}$)} & \textbf{Static Effect-Row \& Sandbox Typing ($\Gamma; \Pi \vdash e : \tau \mathbin{!} \varepsilon \Rightarrow \Gamma'$)} \\[3pt]
+$\begin{array}{@{}l@{\;}c@{\;}l@{}}
+  \varepsilon & \subseteq & \{\texttt{:pure}, \texttt{:read-fs}, \texttt{:write-fs}, \\
+              &           & \phantom{\{}\texttt{:read-editor}, \texttt{:write-editor}, \\
+              &           & \phantom{\{}\texttt{:world}, \texttt{:llm}, \texttt{:human}\} \\
+  E_{\text{write}} & = & \{\texttt{:write-fs}, \texttt{:write-editor}, \texttt{:world}\} \\
+  E_{\text{host}} & = & \{\texttt{:llm}, \texttt{:human}\} \\
+  r & ::= & \texttt{(:ref } x\texttt{)} \mid \texttt{(:ref } x\ \texttt{:field } k\texttt{)} \\
+  p & ::= & \texttt{(:truthy } r\texttt{)} \mid \texttt{(:not } r\texttt{)} \\
+    & \mid & \texttt{(:eq } r\ v\texttt{)} \mid \texttt{(:non-empty } r\texttt{)} \\
+  e & ::= & \texttt{(:call } o\ x\ \bar{a}\texttt{)} \mid \texttt{(:perform } o\ x\ \bar{a}\texttt{)} \\
+    & \mid & \texttt{(:par } \bar{e}\texttt{)} \mid \texttt{(:seq } \bar{e}\texttt{)} \mid \texttt{(:allow } E\ e\texttt{)} \\
+    & \mid & \texttt{(:returning } r\ e\texttt{)} \\
+    & \mid & \texttt{(:branch } x\ p\ e_t\ e_f\texttt{)} \\
+    & \mid & \texttt{(:splice } x\ r\ E_{\text{cap}}\texttt{)}
+\end{array}$
+&
+$\begin{array}{@{}c@{}}
+  \dfrac{
+    \Sigma(o) = (\bar{\tau}_{\text{in}} \to \tau \mathbin{!} \varepsilon_o) \quad
+    x \notin \text{dom}(\Gamma) \quad
+    \Gamma \vdash \bar{a} : \bar{\tau}_{\text{in}} \quad
+    \text{paths}(\bar{a}) \models \Pi \quad
+    \varepsilon_o \subseteq \Pi.\text{eff}
+  }{
+    \Gamma; \Pi \vdash \texttt{(:perform } o\ x\ \bar{a}\texttt{)} : \tau \mathbin{!} \varepsilon_o \Rightarrow \Gamma[x \mapsto \tau]
+  }\;[\textsc{T-Perform}] \\[12pt]
+  \dfrac{
+    \Sigma(o) = (\bar{\tau}_{\text{in}} \to \tau \mathbin{!} \emptyset) \quad
+    x \notin \text{dom}(\Gamma) \quad
+    \Gamma \vdash \bar{a} : \bar{\tau}_{\text{in}}
+  }{
+    \Gamma; \Pi \vdash \texttt{(:call } o\ x\ \bar{a}\texttt{)} : \tau \mathbin{!} \emptyset \Rightarrow \Gamma[x \mapsto \tau]
+  }\;[\textsc{T-Call}] \quad
+  \dfrac{
+    \Gamma; \Pi \vdash e : \tau \mathbin{!} \varepsilon \Rightarrow \Gamma' \quad \varepsilon \subseteq E
+  }{
+    \Gamma; \Pi \vdash \texttt{(:allow } E\ e\texttt{)} : \tau \mathbin{!} \varepsilon \Rightarrow \Gamma'
+  }\;[\textsc{T-Allow}] \\[12pt]
+  \dfrac{
+    \Gamma_0; \Pi \vdash e_1 : \tau_1 \mathbin{!} \varepsilon_1 \Rightarrow \Gamma_1 \;\dots\;
+    \Gamma_{n-1}; \Pi \vdash e_n : \tau_n \mathbin{!} \varepsilon_n \Rightarrow \Gamma_n
+  }{
+    \Gamma_0; \Pi \vdash \texttt{(:seq } e_1 \dots e_n\texttt{)} : \tau_n \mathbin{!} \bigcup_i \varepsilon_i \Rightarrow \Gamma_n
+  }\;[\textsc{T-Seq}] \\[12pt]
+  \dfrac{
+    \Gamma; \Pi \vdash e_i : \tau_i \mathbin{!} \varepsilon_i \Rightarrow \Gamma_i \quad (\forall i) \quad
+    \text{disjoint}(\text{dom}(\Gamma_i \setminus \Gamma))
+  }{
+    \Gamma; \Pi \vdash \texttt{(:par } e_1 \dots e_n\texttt{)} : \bar{\tau} \mathbin{!} \bigcup_i \varepsilon_i \Rightarrow \bigcup_i \Gamma_i
+  }\;[\textsc{T-Par}] \\[12pt]
+  \dfrac{
+    \Gamma; \Pi \vdash e : \tau' \mathbin{!} \varepsilon \Rightarrow \Gamma' \quad
+    \Gamma' \vdash r : \tau
+  }{
+    \Gamma; \Pi \vdash \texttt{(:returning } r\ e\texttt{)} : \tau \mathbin{!} \varepsilon \Rightarrow \Gamma'
+  }\;[\textsc{T-Ret}] \quad
+  \dfrac{
+    x \notin \text{dom}(\Gamma) \quad \Gamma \vdash r : \text{Sexp} \quad E_{\text{cap}} \subseteq \Pi.\text{eff}
+  }{
+    \Gamma; \Pi \vdash \texttt{(:splice } x\ r\ E_{\text{cap}}\texttt{)} : \text{Any} \mathbin{!} E_{\text{cap}} \Rightarrow \Gamma[x \mapsto \text{Any}]
+  }\;[\textsc{T-Splice}] \\[12pt]
+  \dfrac{
+    x \notin \text{dom}(\Gamma) \quad \Gamma \vdash p : \text{Bool} \quad
+    \Gamma; \Pi \vdash e_t : \tau_t \mathbin{!} \varepsilon_t \Rightarrow \Gamma_t \quad
+    \Gamma; \Pi \vdash e_f : \tau_f \mathbin{!} \varepsilon_f \Rightarrow \Gamma_f
+  }{
+    \Gamma; \Pi \vdash \texttt{(:branch } x\ p\ e_t\ e_f\texttt{)} : \tau_t \sqcup \tau_f \mathbin{!} (\varepsilon_t \cup \varepsilon_f) \Rightarrow \Gamma[x \mapsto \tau_t \sqcup \tau_f]
+  }\;[\textsc{T-Branch}]
+\end{array}$
+\end{tabular}
+\caption{Representative core syntax and static effect-row / sandbox typing rules of $\mathcal{L}_{\text{plan}}$. Producer rules enforce ID freshness ($x \notin \text{dom}(\Gamma)$). Reference lookup, plist field projection (\texttt{:field}), argument schema typing, predicate typing, and type joins ($\sqcup$) are abstracted for brevity; \texttt{Sexp} abbreviates the compiler's accepted splice input types (\texttt{:list}, \texttt{:string}, \texttt{:any}). Surface combinators (\texttt{:pure}, \texttt{:handle}, \texttt{:retry}, \texttt{:fallback}) are summarized in Section~\ref{sec:plan-ir}.}
+\label{fig:typing}
+\end{figure*}
