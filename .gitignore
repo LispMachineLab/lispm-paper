@@ -1,4 +1,4 @@
-# LaTeX auxiliary artifacts (paper/main.pdf is intentionally tracked)
+# LaTeX auxiliary artifacts (paper/main.pdf and paper-els2027/main.pdf are intentionally tracked)
 paper/*.aux
 paper/*.bbl
 paper/*.bcf
@@ -12,6 +12,19 @@ paper/*.synctex.gz
 paper/*.toc
 paper/figures/*.aux
 paper/figures/*.log
+paper-els2027/*.aux
+paper-els2027/*.bbl
+paper-els2027/*.bcf
+paper-els2027/*.blg
+paper-els2027/*.fdb_latexmk
+paper-els2027/*.fls
+paper-els2027/*.log
+paper-els2027/*.out
+paper-els2027/*.run.xml
+paper-els2027/*.synctex.gz
+paper-els2027/*.toc
+paper-els2027/figures/*.aux
+paper-els2027/figures/*.log
 
 # Local compiled benchmark binaries
 data/bin/

@@ -1,0 +1,91 @@
+\begin{figure*}[t]
+\centering
+\scriptsize
+$\begin{array}{@{}c@{}}
+  \textbf{Machine state:}\quad
+  \langle \mathcal{F},\ \Omega,\ \Delta \rangle \quad\text{where}\quad
+  \mathcal{F} ::= \emptyset \mid \langle \vec{W}, i, \sigma, \Pi, E \rangle :: \mathcal{F} \mid \textsc{Exit}(x, r, \sigma_p, \Pi_p) :: \mathcal{F}, \quad
+  \Omega \subseteq \text{Path} \times \text{Stamp}, \quad
+  \Delta : \text{StagedPatches} \\[6pt]
+
+  \dfrac{
+    W = \vec{W}[i] \quad \text{kind}(W) = \texttt{:compute} \quad
+    \text{eval\_par}(W, \sigma, \Pi) \Downarrow (\sigma', \Omega', \Delta')
+  }{
+    \langle \langle \vec{W}, i, \sigma, \Pi, E \rangle :: \mathcal{F},\ \Omega,\ \Delta \rangle
+    \longrightarrow
+    \langle \langle \vec{W}, i+1, \sigma \uplus \sigma', \Pi, E \rangle :: \mathcal{F},\ \Omega \cup \Omega',\ \Delta \cdot \Delta' \rangle
+  }\;[\textsc{E-Wave}] \\[13pt]
+
+  \dfrac{
+    \vec{W}[i] = \texttt{(:branch } x\ p\ (\vec{W}_t, r_t)\ (\vec{W}_f, r_f)\texttt{)} \quad
+    \text{eval\_pred}(p, \sigma) = b \quad
+    (\vec{W}_s, r_s) = \text{if } b \text{ then } (\vec{W}_t, r_t) \text{ else } (\vec{W}_f, r_f)
+  }{
+    \langle \langle \vec{W}, i, \sigma, \Pi, E \rangle :: \mathcal{F},\ \Omega,\ \Delta \rangle
+    \longrightarrow
+    \langle \langle \vec{W}_s, 0, \sigma, \Pi, E \rangle :: \textsc{Exit}(x, r_s, \sigma, \Pi) :: \langle \vec{W}, i+1, \sigma, \Pi, E \rangle :: \mathcal{F},\ \Omega,\ \Delta \rangle
+  }\;[\textsc{E-Branch}] \\[13pt]
+
+  \dfrac{
+    \begin{array}{c}
+      \vec{W}[i] = \texttt{(:splice } x\ r\ E_{\text{cap}}\texttt{)} \quad
+      e_{\text{dyn}} = \text{resolve}(r, \sigma) \quad
+      \Pi' = \Pi[\text{eff} \mapsto \Pi.\text{eff} \cap E_{\text{cap}}] \\
+      \text{compile}(e_{\text{dyn}}, \Pi') = (\vec{W}_{\text{dyn}}, r_{\text{dyn}}, \varepsilon_{\text{dyn}}) \quad
+      \varepsilon_{\text{dyn}} \subseteq E_{\text{cap}}
+    \end{array}
+  }{
+    \langle \langle \vec{W}, i, \sigma, \Pi, E \rangle :: \mathcal{F},\ \Omega,\ \Delta \rangle
+    \longrightarrow
+    \langle \langle \vec{W}_{\text{dyn}}, 0, \emptyset, \Pi', E_{\text{cap}} \rangle :: \textsc{Exit}(x, r_{\text{dyn}}, \sigma, \Pi) :: \langle \vec{W}, i+1, \sigma, \Pi, E \rangle :: \mathcal{F},\ \Omega,\ \Delta \rangle
+  }\;[\textsc{E-Splice}] \\[13pt]
+
+  \dfrac{
+    i = |\vec{W}| \quad v = \text{resolve}(r, \sigma)
+  }{
+    \langle \langle \vec{W}, i, \sigma, \Pi, E \rangle :: \textsc{Exit}(x, r, \sigma_p, \Pi_p) :: \langle \vec{W}_p, j, \sigma_p, \Pi_p, E_p \rangle :: \mathcal{F},\ \Omega,\ \Delta \rangle
+    \longrightarrow
+    \langle \langle \vec{W}_p, j, \sigma_p[x \mapsto v], \Pi_p, E_p \rangle :: \mathcal{F},\ \Omega,\ \Delta \rangle
+  }\;[\textsc{E-Return}] \\[13pt]
+
+  \dfrac{
+    \begin{array}{c}
+      \vec{W}[i] = W_{\text{susp}} \quad
+      R = \text{pending\_requests}(W_{\text{susp}}, \sigma) \quad
+      \mathcal{F}_{\text{all}} = \langle \vec{W}, i+1, \sigma, \Pi, E \rangle :: \mathcal{F} \\
+      \text{rem} = \text{remaining\_effects}(\mathcal{F}_{\text{all}}) \quad
+      \text{shot} = \text{if } (\text{rem} \cap E_{\text{write}} \neq \emptyset) \text{ then } \texttt{:one-shot} \text{ else } \texttt{:multi-shot} \\
+      K = \langle \mathcal{F}_{\text{all}}, \Omega, \Delta, R, \text{shot}, \text{state}=\texttt{:live} \rangle \quad
+      h = \text{register}(K)
+    \end{array}
+  }{
+    \langle \langle \vec{W}, i, \sigma, \Pi, E \rangle :: \mathcal{F},\ \Omega,\ \Delta \rangle
+    \longrightarrow
+    \textsc{Suspended}(h,\ R,\ \text{shot})
+  }\;[\textsc{E-Suspend}] \\[14pt]
+
+  \dfrac{
+    \begin{array}{c}
+      K = \text{lookup}(h) \quad \text{matches}(K.R, \rho) \quad
+      \forall (p, s) \in K.\Omega.\ \text{stat}(p) = s \\
+      \text{admit}(K, h) \text{ (CAS }\texttt{:live}\to\texttt{:consumed}\text{ and evict if }\texttt{:one-shot}\text{; fresh }\sigma\text{ table copy if }\texttt{:multi-shot}\text{)}
+    \end{array}
+  }{
+    \textsc{Resume}(h,\ \rho,\ \texttt{:snapshot})
+    \longrightarrow
+    \langle \text{inject}(K.\mathcal{F}_{\text{all}}, \rho),\ K.\Omega,\ K.\Delta \rangle
+  }\;[\textsc{E-Resume-Ok}] \\[13pt]
+
+  \dfrac{
+    K = \text{lookup}(h) \quad
+    \exists (p, s) \in K.\Omega.\ \text{stat}(p) \neq s
+  }{
+    \textsc{Resume}(h,\ \rho,\ \texttt{:snapshot})
+    \longrightarrow
+    \textsc{Error}(\texttt{plan-snapshot-stale-error},\ p)
+  }\;[\textsc{E-Resume-Stale}]
+\end{array}$
+\caption{Core operational abstraction of the wave-boundary machine in \texttt{lispm-kernel/plan}, omitting \texttt{fallback-frame}/\texttt{retry} transitions and intermediate error-check phases for brevity. Each 5-tuple abstracts a \texttt{waves-frame} together with the active execution context's sandbox and effect ceiling. \textsc{E-Suspend} classifies linearity from remaining unhandled effects across $\mathcal{F}_{\text{all}}$ (in the implementation, also traversing pending \texttt{fallback-frame} backups). Under effective \texttt{:snapshot} consistency, observation checks precede resolution injection and admission.}
+\label{fig:semantics}
+\end{figure*}

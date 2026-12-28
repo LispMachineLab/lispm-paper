@@ -1,0 +1,36 @@
+\section{Standalone Sidecar, Effect Handler Loop, and Merkle CAS}
+\label{sec:merkle-bridge}
+
+\texttt{lispm-kernel} runs as a standalone Common Lisp server usable from Emacs, CLI tools, or external orchestrators without depending on \texttt{lispm-agent} or UI code.
+
+\subsection{Feature Gating and SDK Boundary}
+
+All plan jobs (\texttt{:plan-compile}, \texttt{:plan-run}, \texttt{:plan-resume}, \texttt{:plan-abort}, \texttt{:plan-export}) and the \texttt{:plan-continuations-v1} capability flag are opt-in behind \texttt{--experimental-plan} (or \texttt{LISPM\_KERNEL\_EXPERIMENTAL\_PLAN=1}). When disabled, the kernel omits plan jobs from its handshake, rejects plan requests fail-closed, and \texttt{lispm-agent} omits the \texttt{run\_plan} tool from model schemas.
+
+To keep \texttt{lispm-agent} decoupled from kernel internals, \texttt{lispm-kernel} exposes public Emacs Lisp SDK entry points: \texttt{lispm-\allowbreak kernel-\allowbreak exec-\allowbreak runtime} for runtime discovery, \texttt{lispm-\allowbreak kernel-\allowbreak dispatching-\allowbreak p} for re-entry checks, and \texttt{lispm-\allowbreak kernel-\allowbreak merkle-\allowbreak commit} with \texttt{:require-\allowbreak zero-\allowbreak skips}. On the agent side, \texttt{lispm-\allowbreak merkle-\allowbreak kernel.el} encapsulates wire job names so higher modules do not construct raw kernel payloads.
+
+\subsection{Non-Blocking Outer Effect Handler}
+
+In \texttt{lispm-algebraic-\allowbreak plan.el}, \texttt{lispm-algebraic-\allowbreak plan-run-\allowbreak with-handlers} acts as the outer algebraic effect handler:
+\begin{enumerate}
+  \item Submits \texttt{:plan-run} with \texttt{:allow-suspend t} asynchronously over the kernel pipe.
+  \item When the kernel returns \texttt{:suspended}, dispatches each \texttt{:llm} or \texttt{:human} request to asynchronous host callbacks. When \texttt{:durable t} and \texttt{:session-id} are set on a durable suspension, the handler initiates export and Merkle store concurrently with host dispatch (skipping persistence if the wave settles first); callers that require a committed checkpoint before accepting resolutions await export and store explicitly, as in B6a.
+  \item Once all pending requests resolve, calls \texttt{:plan-resume} with the ordered resolutions and loops until \texttt{:completed}, \texttt{:aborted}, or error.
+\end{enumerate}
+
+Two concurrency hazards surfaced during testing and are guarded by explicit runtime checks:
+\begin{itemize}
+  \item \textbf{Dispatcher re-entry deadlock.} Emacs runs kernel callbacks inside \texttt{lispm-kernel-\allowbreak dispatch}. A synchronous kernel RPC inside a callback would block until timeout. \texttt{lispm-merkle-\allowbreak kernel-call} checks \texttt{lispm-kernel-\allowbreak dispatching-p} right after resolving the runtime and signals an error, forcing callback paths onto the \texttt{-async} API.
+  \item \textbf{Leaked handles on handler failure.} If an \texttt{:on-llm} or \texttt{:on-human} callback signals an error after a handle is installed, or if a late response arrives after termination, the loop aborts active and late handles via \texttt{:plan-abort} and invokes \texttt{:on-done} at most once.
+\end{itemize}
+
+\subsection{Merkle CAS Continuation Persistence}
+
+The module \texttt{lispm-merkle-\allowbreak continuation.el} stores durable continuations as single-file commits (\texttt{continuation.eld}) pinned under \texttt{refs/merkle/\allowbreak continuations/\allowbreak <session>/<cont-id>}, isolated from session-turn pruning.
+
+When \texttt{lispm-kernel}'s native SBCL Merkle store is active, \texttt{store-async}, \texttt{load-async}, and \texttt{release-async} dispatch kernel RPCs asynchronously so the Emacs event loop does not block on SBCL I/O (local temp-file staging in the Elisp adapter remains synchronous):
+\begin{itemize}
+  \item \textbf{Zero-skip commit validation.} \texttt{merkle-commit} accepts \texttt{:require-zero-skips t}, rejecting skipped files before \texttt{create-commit} updates the ref. The Elisp bridge also verifies integer \texttt{:files 1} and \texttt{:skipped 0} so partial snapshots cannot overwrite a prior valid OID.
+  \item \textbf{Direct commit materialization.} \texttt{load-async} resolves the ref directly to a commit OID and calls \texttt{merkle-materialize :commit} without scanning the commit graph, propagating I/O or missing-payload errors instead of treating them as absent continuations.
+  \item \textbf{Release semantics and Git fallback.} When no kernel is running, the same API falls back to a bare Git store using \texttt{core.hooksPath=\textit{null-device}}, \texttt{show-ref --verify --quiet} for absence checks, atomic \texttt{update-ref -d ref old-oid} compare-and-delete, and an explicit subprocess timeout. In the native SBCL path, \texttt{release} checks the expected OID client-side via \texttt{resolve-ref} before issuing \texttt{merkle-release}, which suffices for the single-writer Emacs host but does not provide server-side compare-and-delete atomicity.
+\end{itemize}

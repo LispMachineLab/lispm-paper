@@ -1,0 +1,18 @@
+\section{Introduction}
+\label{sec:intro}
+
+Interactive coding agents alternate between two workloads with opposite latency profiles. Local file reads, stat checks, and directory searches are fast and locally parallelizable. Model calls (\texttt{:llm}) and human approval prompts (\texttt{:human}) can block for seconds or hours while external editors and build tools modify files on disk.
+
+Algebraic effect runtimes for LLMs such as Pangolin~\cite{tan2025pangolin} and composable handler libraries~\cite{wang2025composable} model prompts and tools as algebraic effects~\cite{plotkin2009handlers,leijen2017koka}, capturing continuations as live closures inside a host runtime rather than serializable cross-process frames with filesystem observation checks. Parallel tool compilers such as LLMCompiler~\cite{kim2024llmcompiler} and Agentix~\cite{luo2026agentix} schedule tool DAGs concurrently, but do not target explicit serializable continuations with static effect bounds and selective branches.
+
+This paper describes the Plan IR and continuation runtime implemented in \texttt{lispm-kernel} (a standalone SBCL sidecar) and \texttt{lispm-agent} (GNU Emacs Lisp)~\cite{kung2026lispm}. Rather than capturing SBCL thread stacks or requiring a custom OS filesystem~\cite{zhong2026yolofs}, our design rests on three components:
+
+\begin{enumerate}
+  \item \textbf{Three-tier S-expression Plan IR.} The IR combines an applicative core (parallel waves with algebraic commutativity, idempotence, and CSE deduplication), a selective branching form (\texttt{:branch})~\cite{mokhov2019selective} that statically checks the union of both branches' effect rows while executing only the taken branch, and a bounded dynamic form (\texttt{:splice}) that compiles model-generated subplans under a monotonically non-increasing effect ceiling and OS-path sandbox.
+  \item \textbf{Explicit wave-boundary continuations.} Suspension on \texttt{:llm} and \texttt{:human} effects happens strictly between compiled waves, storing an explicit frame stack rather than an OS call stack. Linearity is derived from remaining unhandled effects (\texttt{:one-shot} when remaining waves mutate state; \texttt{:multi-shot} otherwise). Eligible top-level \texttt{:multi-shot} continuations export as HMAC-SHA256 authenticated \texttt{snapshot-v1} payloads, and \texttt{:snapshot} consistency re-checks nanosecond file stamps before resuming.
+  \item \textbf{Standalone kernel and Merkle CAS persistence.} \texttt{lispm-kernel} has no reverse dependency on Emacs or \texttt{lispm-agent}. Exported \texttt{snapshot-v1} continuations persist as single-file commits in \texttt{lispm-kernel}'s native SBCL Merkle store (\texttt{:require-zero-skips t}), allowing cross-restart cold resumption and asynchronous host I/O from Emacs.
+\end{enumerate}
+
+\input{figures/fig_architecture}
+
+All code and benchmark scripts are open source under AGPL-3.0 in \texttt{lispm-kernel}, \texttt{lispm-agent}, and \texttt{lispm-paper}.
